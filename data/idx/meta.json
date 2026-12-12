@@ -1,0 +1,1 @@
+{"checked":"2026-12-12T02:54:06.529353+00:00","wanted":["2026-12-11","2026-12-10","2026-12-09","2026-12-08","2026-12-07"],"errors":["curl_cffi: halaman BEI menantang (HTTP 403)","playwright: GetIndexSummary: HTTP 403, bukan JSON"],"state":"diblokir","last_date":"2026-11-20","method":"playwright","got":["2026-11-20"]}
