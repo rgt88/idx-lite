@@ -458,6 +458,7 @@ def("foreign", "foreign [BBCA]", "Tanpa kode: net beli/jual asing di 100 saham t
     days = Object.entries(hist?.sessions || {}).filter(([, m]) => m[sym]).map(([date, m]) => ({ date, net: m[sym][0], value: m[sym][1], chg: m[sym][2] })).sort((x, y) => (x.date < y.date ? -1 : 1));
   }
   if (!days?.length) return flowMissing(`Riwayat foreign ${sym}`);
+  const avgHtml = foreignAvgHtml(await getJSON(`idx/fs/${sym}.json`, true));
   let cum = 0;
   days.forEach((d) => { cum += d.net || 0; d.cum = cum; });
   body.innerHTML = `
@@ -466,6 +467,7 @@ def("foreign", "foreign [BBCA]", "Tanpa kode: net beli/jual asing di 100 saham t
                    ["Hari net beli / jual", `${totals.net_buy_sessions} / ${totals.net_sell_sessions}`],
                    ["Streak", totals.streak > 0 ? `<span class="up">${totals.streak} hari net beli</span>` : totals.streak < 0 ? `<span class="down">${-totals.streak} hari net jual</span>` : "–"]])
              : kv([["Sesi tercatat", nf(days.length)], ["Kumulatif net", sgn(cum)]])}
+    ${avgHtml}
     <div class="chart sm"></div><div class="legend">Batang = foreign net harian · Garis = kumulatif</div>
     <h3>Harian</h3>
     ${table([{ h: "Tanggal", k: "date" }, { h: "Net", n: 1, f: (d) => sgn(d.net) }, { h: "Beli", n: 1, f: (d) => big(d.buy) }, { h: "Jual", n: 1, f: (d) => big(d.sell) },
@@ -485,6 +487,28 @@ def("foreign", "foreign [BBCA]", "Tanpa kode: net beli/jual asing di 100 saham t
   }
 }, ["fr"]);
 
+/* Harga rata-rata asing per rentang waktu, dari baris idx/fs: [tanggal, beli lembar, jual lembar, close, vwap] */
+function foreignAvg(rows, n) {
+  const rr = rows.slice(-n);
+  const px = (r) => r[4] ?? r[3];
+  const b = rr.reduce((t, r) => t + r[1], 0), s = rr.reduce((t, r) => t + r[2], 0);
+  return { n: rr.length, buy: b ? rr.reduce((t, r) => t + r[1] * px(r), 0) / b : null, sell: s ? rr.reduce((t, r) => t + r[2] * px(r), 0) / s : null,
+           netSh: b - s, from: rr[0]?.[0], exact: rr.every((r) => r[4] != null) };
+}
+function foreignAvgHtml(rows) {
+  if (!rows?.length) return "";
+  const last = rows[rows.length - 1][3];
+  const vs = (x) => (isNum(x) && x ? pct((last / x - 1) * 100, 1) : "–");
+  const tf = [[1, "1 hari"], [5, "1 minggu"], [20, "1 bulan"], [60, "3 bulan"]].filter(([n], i) => i === 0 || rows.length >= n * 0.6);
+  const data = tf.map(([n, l]) => ({ l, want: n, ...foreignAvg(rows, n) }));
+  const exact = data.every((d) => d.exact);
+  return `<h3>Harga rata-rata asing</h3>
+    ${table([{ h: "Rentang", f: (d) => d.l + (d.n !== d.want ? `<span class="muted"> (${d.n} hari bursa)</span>` : "") },
+             { h: "Avg beli", n: 1, f: (d) => nf(d.buy) }, { h: "Avg jual", n: 1, f: (d) => nf(d.sell) },
+             { h: "Net lembar", n: 1, f: (d) => sgn(d.netSh) }, { h: "Harga vs avg beli", n: 1, f: (d) => vs(d.buy) }], data)}
+    <p class="note">Dibanding harga penutupan BEI ${nf(last)} (${tgl(rows[rows.length - 1][0])}). Avg beli = rata-rata harga harian (${exact ? "VWAP: nilai ÷ volume" : "harga penutupan untuk hari lama"}) dibobot lembar yang dibeli asing tiap hari; avg jual sama untuk lembar yang dijual. Perkiraan: BEI tidak menerbitkan harga transaksi asing, jadi untuk 1 hari avg beli = avg jual = VWAP hari itu. Harga di atas avg beli berarti asing yang masuk di rentang itu rata-rata sedang untung.</p>`;
+}
+
 /* market_foreign.json bisa dari IPOT (rupiah, 100 saham teraktif) atau idx.co.id (lembar, semua saham) */
 async function marketForeignEnv(period = "1") {
   const [flow, bei] = await Promise.all([getJSON("flow/market_foreign.json", true), getJSON("idx/foreign.json", true)]);
@@ -493,7 +517,7 @@ async function marketForeignEnv(period = "1") {
     const key = { 1: "net_val", 5: "net_5d", 20: "net_20d" }[period] || "net_val";
     const pick = { 1: ["top_buy", "top_sell"], 5: ["top_buy_5d", "top_sell_5d"], 20: ["top_buy_20d", "top_sell_20d"] }[period] || ["top_buy", "top_sell"];
     const conv = (r) => ({ symbol: r.code, price: r.close, change_pct: r.chg, foreign_net_value: r[key], value: r.value,
-      foreign_net_pct: period === "1" && r.value ? (r.net_val / r.value) * 100 : null });
+      foreign_net_pct: period === "1" && r.value ? (r.net_val / r.value) * 100 : null, avg_buy: r[`avg_buy_${period}d`] });
     return { _bei: true, _period: period, fetched_at: null, provider: "idx.co.id",
       data: { date: bei.date, stocks: Object.keys(bei.stocks).length, net_buy: bei[pick[0]].map(conv), net_sell: bei[pick[1]].map(conv),
               market: { value: bei.market.value, foreign_buy_value: bei.market.buy, foreign_sell_value: bei.market.sell, foreign_net_value: bei.market.net },
@@ -543,7 +567,10 @@ function marketForeignBei(env, a) {
   const d = env.data, top = Number(a.flags.top) || 20, p = env._period;
   const lbl = { 1: "hari ini", 5: "5 hari", 20: "20 hari" }[p];
   const cols = [{ h: "Kode", f: (r) => symLink(r.symbol) }, { h: "Harga", n: 1, f: (r) => nf(r.price) }, { h: "Chg", n: 1, f: (r) => pct(r.change_pct) },
-    { h: `Net ${lbl}`, n: 1, f: (r) => sgn(r.foreign_net_value) }, ...(p === "1" ? [{ h: "% nilai", n: 1, f: (r) => pct(r.foreign_net_pct, 1) }] : []), { h: "Nilai hari ini", n: 1, f: (r) => big(r.value) }];
+    { h: `Net ${lbl}`, n: 1, f: (r) => sgn(r.foreign_net_value) }, ...(p === "1" ? [{ h: "% nilai", n: 1, f: (r) => pct(r.foreign_net_pct, 1) }] : []),
+    ...(d.net_buy.some((r) => isNum(r.avg_buy)) ? [{ h: p === "1" ? "VWAP" : "Avg beli", n: 1, f: (r) => nf(r.avg_buy) },
+      { h: "vs avg", n: 1, f: (r) => (isNum(r.avg_buy) && r.avg_buy ? pct((r.price / r.avg_buy - 1) * 100, 1) : "–") }] : []),
+    ...(p === "1" || !d.net_buy.some((r) => isNum(r.avg_buy)) ? [{ h: "Nilai hari ini", n: 1, f: (r) => big(r.value) }] : [])];
   const m = d.market, hist = d.hist || [];
   const sum = (n) => hist.slice(-n).reduce((t, x) => t + x.net, 0);
   return `
@@ -551,7 +578,7 @@ function marketForeignBei(env, a) {
     <div class="cards">${card("Asing beli", big(m.foreign_buy_value), tgl(d.date))}${card("Asing jual", big(m.foreign_sell_value))}${card("Net hari ini", sgn(m.foreign_net_value))}${card("Net 5 hari", sgn(sum(5)))}${card("Net 20 hari", sgn(sum(20)))}</div>
     ${foreignHistSvg(hist)}
     <div class="grid"><div><h3>Net beli asing ${lbl}</h3>${table(cols, d.net_buy.slice(0, top))}</div><div><h3>Net jual asing ${lbl}</h3>${table(cols, d.net_sell.slice(0, top))}</div></div>
-    <p class="note">Sumber idx.co.id (ringkasan saham BEI), semua ${nf(d.stocks)} saham, papan reguler. BEI menerbitkan beli/jual asing dalam lembar; nilai di sini = lembar × harga penutupan, perkiraan skala rupiah.</p>`;
+    <p class="note">Sumber idx.co.id (ringkasan saham BEI), semua ${nf(d.stocks)} saham, papan reguler. BEI menerbitkan beli/jual asing dalam lembar; nilai di sini = lembar × harga penutupan, perkiraan skala rupiah. Avg beli = harga rata-rata harian (VWAP) dibobot lembar yang dibeli asing; "vs avg" = harga sekarang dibanding avg itu. Buka satu saham untuk avg 1 hari s.d. 3 bulan.</p>`;
 }
 
 def("brokers", "brokers [--sort value|net|frequency]", "Ranking broker seluruh pasar sesi terakhir, dengan jenis dan net.", async (a) => {

@@ -133,7 +133,7 @@ Kalau skrip gagal total, publish tidak dijalankan dan situs tetap menampilkan da
 | `brief_index.json` | Kapan brief tiap saham terakhir diambil | fetch_brief |
 | `signals.json` | Skor & status time to buy (teknikal, fundamental, gabungan) per saham likuid, urutan daftar, aturan, tanggal sinyal pertama muncul | build_signals |
 | `idx/foreign.json` | Foreign flow BEI: pasar (beli/jual/net + riwayat 60 hari) dan per saham (1/5/20 hari), 20 net beli/jual teratas | fetch_idx |
-| `idx/fs/KODE.json` | Riwayat foreign per saham 60 hari: [tanggal, beli lembar, jual lembar, close] | fetch_idx |
+| `idx/fs/KODE.json` | Riwayat foreign per saham 60 hari: [tanggal, beli lembar, jual lembar, close, vwap] | fetch_idx |
 | `idx/indices.json` | 45 indeks BEI (IHSG, LQ45, IDX30, 11 sektor IDX-IC, syariah, dll.) + riwayat | fetch_idx |
 | `idx/brokers.json` | Nilai/volume/frekuensi per broker seluruh pasar | fetch_idx |
 | `idx/days/YYYY-MM-DD.json` | Arsip ringkasan saham harian (60 hari bursa) | fetch_idx |

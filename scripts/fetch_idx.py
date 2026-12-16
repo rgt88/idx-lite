@@ -16,7 +16,7 @@ idx.co.id dilindungi Cloudflare dan sering menantang jaringan cloud (termasuk Gi
 Keluaran di docs/data/idx/:
   days/YYYY-MM-DD.json   ringkasan saham per hari (kompak), disimpan 60 hari bursa
   foreign.json           foreign flow pasar + per saham (1/5/20 hari) + 20 net buy/sell teratas + riwayat pasar
-  fs/KODE.json           riwayat foreign per saham 60 hari: [tanggal, beli lembar, jual lembar, close]
+  fs/KODE.json           riwayat foreign per saham 60 hari: [tanggal, beli lembar, jual lembar, close, vwap]
   indices.json           semua indeks BEI hari terakhir + riwayat 60 hari
   brokers.json           nilai/volume/frekuensi transaksi per broker (gabungan beli+jual)
   meta.json              cara yang berhasil, tanggal, status
@@ -193,12 +193,19 @@ def build():
     hist = {}
     for d in days:
         for code, close, prev, vol, val, freq, fb, fs, listed in d["stocks"]:
-            hist.setdefault(code, []).append([d["date"], int(fb), int(fs), close])
+            vwap = round(val / vol, 2) if vol else close   # harga rata-rata hari itu
+            hist.setdefault(code, []).append([d["date"], int(fb), int(fs), close, vwap])
     for code, rows in hist.items():
         dump(OUT / "fs" / f"{code}.json", rows)
 
     def net_value(rows, n):
-        return sum((fb - fs) * c for _, fb, fs, c in rows[-n:])
+        return sum((fb - fs) * c for _, fb, fs, c, _v in rows[-n:])
+
+    def avg_px(rows, n, side):
+        """Harga rata-rata asing n hari: VWAP harian dibobot lembar beli (side=1) atau jual (side=2)."""
+        rr = rows[-n:]
+        sh = sum(r[side] for r in rr)
+        return round(sum(r[side] * r[4] for r in rr) / sh, 1) if sh else None
 
     per = {}
     for code, close, prev, vol, val, freq, fb, fs, listed in last["stocks"]:
@@ -206,6 +213,7 @@ def build():
         per[code] = {"close": close, "chg": round((close / prev - 1) * 100, 2) if prev else None, "value": val,
                      "fbuy_val": round(fb * close), "fsell_val": round(fs * close), "net_val": round((fb - fs) * close),
                      "net_5d": round(net_value(rows, 5)), "net_20d": round(net_value(rows, 20)),
+                     **{f"avg_{k}_{n}d": avg_px(rows, n, i) for n in (1, 5, 20, 60) for k, i in (("buy", 1), ("sell", 2))},
                      "foreign_share": round((fb + fs) * close / (2 * val) * 100, 1) if val else None}
     top = lambda key, rev: [dict(code=k, **v) for k, v in sorted(per.items(), key=lambda kv: kv[1][key], reverse=rev)[:20]]
     market = []
