@@ -150,12 +150,56 @@ function sortRows(rows, get, asc) {
 
 /* ---------- tampilan ---------- */
 function table(cols, rows, empty = "Tidak ada baris.") {
-  const head = cols.map((c) => `<th class="${c.n ? "n" : ""}" ${c.t ? `title="${esc(c.t)}"` : ""}>${c.h}</th>`).join("");
+  const sortable = rows.length > 1;
+  const head = cols.map((c) => `<th class="${c.n ? "n" : ""}${sortable && c.h ? " srt" : ""}" ${c.t ? `title="${esc(c.t)}"` : sortable && c.h ? 'title="Klik untuk mengurutkan"' : ""}${sortable && c.h ? ' tabindex="0" aria-sort="none"' : ""}>${c.h}</th>`).join("");
   const body = rows.length
     ? rows.map((r, i) => `<tr>${cols.map((c) => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(r, i) : esc(r[c.k] ?? "–")}</td>`).join("")}</tr>`).join("")
     : `<tr><td colspan="${cols.length}" class="muted">${empty}</td></tr>`;
   return `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
+/* urut tabel: klik judul kolom (naik/turun). Angka dibaca dari teks sel berformat Indonesia: 1.234,5 · +12,3% · 4,2 T */
+(function sortableTables() {
+  const MULT = { K: 1e3, M: 1e6, B: 1e9, T: 1e12 };
+  const val = (td) => {
+    const t = (td?.dataset.v ?? td?.textContent ?? "").trim().replace(/\u2212/g, "-");
+    const dm = t.match(/^(\d{1,2}) (Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des)\w* (\d{4})/);
+    if (dm) return { s: `${dm[3]}-${String(["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"].indexOf(dm[2]) + 1).padStart(2, "0")}-${dm[1].padStart(2, "0")}` };
+    const m = t.match(/^([+-]?)(\d[\d.]*)(?:,(\d+))?\s*(%|[KMBT]\b)?/);
+    if (!m) return t === "" || t === "–" ? null : { s: t.toLowerCase() };
+    if (/^\d{4}-\d{2}-\d{2}/.test(t)) return { s: t };
+    const n = parseFloat(m[2].replace(/\./g, "") + (m[3] ? "." + m[3] : ""));
+    return { n: (m[1] === "-" ? -1 : 1) * n * (MULT[m[4]] || 1) };
+  };
+  const css = document.createElement("style");
+  css.textContent = "th.srt{cursor:pointer;user-select:none;white-space:nowrap}th.srt:hover{text-decoration:underline}th.srt:focus-visible{outline:2px solid currentColor;outline-offset:-2px}th.srt[aria-sort=ascending]::after{content:' \\25B2';font-size:.7em}th.srt[aria-sort=descending]::after{content:' \\25BC';font-size:.7em}";
+  document.head.appendChild(css);
+  const sortBy = (th) => {
+    const tbl = th.closest("table"), tb = tbl?.tBodies[0];
+    if (!tb) return;
+    const idx = th.cellIndex, rows = [...tb.rows];
+    const vals = rows.map((r) => val(r.cells[idx]));
+    const numeric = vals.filter((v) => v?.n != null).length >= vals.filter(Boolean).length / 2;
+    const dir = th.getAttribute("aria-sort") === "descending" ? "ascending" : th.getAttribute("aria-sort") === "ascending" ? "descending" : numeric ? "descending" : "ascending";
+    tbl.querySelectorAll("th.srt").forEach((h) => h.setAttribute("aria-sort", "none"));
+    th.setAttribute("aria-sort", dir);
+    const sign = dir === "ascending" ? 1 : -1;
+    const order = rows.map((r, i) => ({ r, i, v: vals[i] }));
+    order.sort((x, y) => {
+      const a = x.v, b = y.v;
+      if (!a && !b) return x.i - y.i;
+      if (!a) return 1;
+      if (!b) return -1;
+      const av = numeric ? a.n : a.s ?? String(a.n), bv = numeric ? b.n : b.s ?? String(b.n);
+      if (av == null && bv == null) return x.i - y.i;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      return (av > bv ? 1 : av < bv ? -1 : x.i - y.i) * sign;
+    });
+    order.forEach((o) => tb.appendChild(o.r));
+  };
+  document.addEventListener("click", (e) => { const th = e.target.closest?.("th.srt"); if (th) sortBy(th); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { const th = e.target.closest?.("th.srt"); if (th) { e.preventDefault(); sortBy(th); } } });
+})();
 const kv = (pairs) => `<div class="kv">${pairs.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
 const card = (l, v, s = "") => `<div class="card"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
 function envNote(env) {
@@ -487,6 +531,9 @@ def("foreign", "foreign [BBCA]", "Tanpa kode: net beli/jual asing di 100 saham t
   }
 }, ["fr"]);
 
+const PERIOD_LBL = { 1: "hari ini", 5: "1 minggu", 20: "1 bulan", 60: "3 bulan", 120: "6 bulan", 250: "1 tahun" };
+const PERIOD_BTN = { 1: "Hari ini", 5: "1 minggu", 20: "1 bulan", 60: "3 bulan", 120: "6 bulan", 250: "1 tahun" };
+
 /* Harga rata-rata asing per rentang waktu, dari baris idx/fs: [tanggal, beli lembar, jual lembar, close, vwap] */
 function foreignAvg(rows, n) {
   const rr = rows.slice(-n);
@@ -499,7 +546,7 @@ function foreignAvgHtml(rows) {
   if (!rows?.length) return "";
   const last = rows[rows.length - 1][3];
   const vs = (x) => (isNum(x) && x ? pct((last / x - 1) * 100, 1) : "–");
-  const tf = [[1, "1 hari"], [5, "1 minggu"], [20, "1 bulan"], [60, "3 bulan"]].filter(([n], i) => i === 0 || rows.length >= n * 0.6);
+  const tf = [[1, "1 hari"], [5, "1 minggu"], [20, "1 bulan"], [60, "3 bulan"], [120, "6 bulan"], [250, "1 tahun"]].filter(([n], i) => i === 0 || rows.length >= n * 0.6);
   const data = tf.map(([n, l]) => ({ l, want: n, ...foreignAvg(rows, n) }));
   const exact = data.every((d) => d.exact);
   return `<h3>Harga rata-rata asing</h3>
@@ -514,12 +561,13 @@ async function marketForeignEnv(period = "1") {
   const [flow, bei] = await Promise.all([getJSON("flow/market_foreign.json", true), getJSON("idx/foreign.json", true)]);
   const flowDate = flow?.data?.date || "";
   if (bei && (bei.date >= flowDate || period !== "1")) {
-    const key = { 1: "net_val", 5: "net_5d", 20: "net_20d" }[period] || "net_val";
-    const pick = { 1: ["top_buy", "top_sell"], 5: ["top_buy_5d", "top_sell_5d"], 20: ["top_buy_20d", "top_sell_20d"] }[period] || ["top_buy", "top_sell"];
+    if (!PERIOD_LBL[period] || (period !== "1" && !bei[`top_buy_${period}d`])) period = "1";   // data lama belum punya rentang panjang
+    const key = period === "1" ? "net_val" : `net_${period}d`;
+    const pick = period === "1" ? ["top_buy", "top_sell"] : [`top_buy_${period}d`, `top_sell_${period}d`];
     const conv = (r) => ({ symbol: r.code, price: r.close, change_pct: r.chg, foreign_net_value: r[key], value: r.value,
       foreign_net_pct: period === "1" && r.value ? (r.net_val / r.value) * 100 : null, avg_buy: r[`avg_buy_${period}d`] });
     return { _bei: true, _period: period, fetched_at: null, provider: "idx.co.id",
-      data: { date: bei.date, stocks: Object.keys(bei.stocks).length, net_buy: bei[pick[0]].map(conv), net_sell: bei[pick[1]].map(conv),
+      data: { date: bei.date, avail: Object.keys(PERIOD_LBL).filter((k) => k === "1" || bei[`top_buy_${k}d`]), stocks: Object.keys(bei.stocks).length, net_buy: bei[pick[0]].map(conv), net_sell: bei[pick[1]].map(conv),
               market: { value: bei.market.value, foreign_buy_value: bei.market.buy, foreign_sell_value: bei.market.sell, foreign_net_value: bei.market.net },
               hist: bei.market_hist } };
   }
@@ -565,7 +613,7 @@ async function marketForeign(a) {
 
 function marketForeignBei(env, a) {
   const d = env.data, top = Number(a.flags.top) || 20, p = env._period;
-  const lbl = { 1: "hari ini", 5: "5 hari", 20: "20 hari" }[p];
+  const lbl = PERIOD_LBL[p];
   const cols = [{ h: "Kode", f: (r) => symLink(r.symbol) }, { h: "Harga", n: 1, f: (r) => nf(r.price) }, { h: "Chg", n: 1, f: (r) => pct(r.change_pct) },
     { h: `Net ${lbl}`, n: 1, f: (r) => sgn(r.foreign_net_value) }, ...(p === "1" ? [{ h: "% nilai", n: 1, f: (r) => pct(r.foreign_net_pct, 1) }] : []),
     ...(d.net_buy.some((r) => isNum(r.avg_buy)) ? [{ h: p === "1" ? "VWAP" : "Avg beli", n: 1, f: (r) => nf(r.avg_buy) },
@@ -573,12 +621,14 @@ function marketForeignBei(env, a) {
     ...(p === "1" || !d.net_buy.some((r) => isNum(r.avg_buy)) ? [{ h: "Nilai hari ini", n: 1, f: (r) => big(r.value) }] : [])];
   const m = d.market, hist = d.hist || [];
   const sum = (n) => hist.slice(-n).reduce((t, x) => t + x.net, 0);
+  const have = hist.length;
+  const periods = Object.keys(PERIOD_LBL).filter((k) => k === "1" || (d.avail.includes(k) && have >= Number(k) * 0.6));
   return `
-    <div class="seg" role="group">${[["1", "Hari ini"], ["5", "5 hari"], ["20", "20 hari"]].map(([k, l]) => `<button data-cmd="foreign --hari ${k}" aria-pressed="${k === p}">${l}</button>`).join("")}</div>
-    <div class="cards">${card("Asing beli", big(m.foreign_buy_value), tgl(d.date))}${card("Asing jual", big(m.foreign_sell_value))}${card("Net hari ini", sgn(m.foreign_net_value))}${card("Net 5 hari", sgn(sum(5)))}${card("Net 20 hari", sgn(sum(20)))}</div>
+    <div class="seg" role="group">${periods.map((k) => `<button data-cmd="foreign --hari ${k}" aria-pressed="${k === p}">${PERIOD_BTN[k]}</button>`).join("")}</div>
+    <div class="cards">${card("Asing beli", big(m.foreign_buy_value), tgl(d.date))}${card("Asing jual", big(m.foreign_sell_value))}${card("Net hari ini", sgn(m.foreign_net_value))}${card("Net 1 minggu", sgn(sum(5)))}${card("Net 1 bulan", sgn(sum(20)))}${have >= 60 * 0.6 ? card("Net 3 bulan", sgn(sum(60))) : ""}</div>
     ${foreignHistSvg(hist)}
     <div class="grid"><div><h3>Net beli asing ${lbl}</h3>${table(cols, d.net_buy.slice(0, top))}</div><div><h3>Net jual asing ${lbl}</h3>${table(cols, d.net_sell.slice(0, top))}</div></div>
-    <p class="note">Sumber idx.co.id (ringkasan saham BEI), semua ${nf(d.stocks)} saham, papan reguler. BEI menerbitkan beli/jual asing dalam lembar; nilai di sini = lembar × harga penutupan, perkiraan skala rupiah. Avg beli = harga rata-rata harian (VWAP) dibobot lembar yang dibeli asing; "vs avg" = harga sekarang dibanding avg itu. Buka satu saham untuk avg 1 hari s.d. 3 bulan.</p>`;
+    <p class="note">Sumber idx.co.id (ringkasan saham BEI), semua ${nf(d.stocks)} saham, papan reguler. BEI menerbitkan beli/jual asing dalam lembar; nilai di sini = lembar × harga penutupan, perkiraan skala rupiah. Avg beli = harga rata-rata harian (VWAP) dibobot lembar yang dibeli asing; "vs avg" = harga sekarang dibanding avg itu. Riwayat tersedia ${hist.length} hari bursa. Buka satu saham untuk avg per rentang 1 hari s.d. 1 tahun.</p>`;
 }
 
 def("brokers", "brokers [--sort value|net|frequency]", "Ranking broker seluruh pasar sesi terakhir, dengan jenis dan net.", async (a) => {
@@ -730,9 +780,13 @@ def("screen", "screen rsi<30,value>1B", "Saring semua saham. Kunci: price, chg, 
     ${table([{ h: "Kode", f: (r) => symLink(r.symbol) }, { h: "Harga", n: 1, f: (r) => nf(r.price) }, { h: "Chg", n: 1, f: (r) => pct(r.change_pct) },
              { h: "Nilai", n: 1, f: (r) => big(r.value) }, { h: "RSI", n: 1, f: (r) => nf(r.rsi14, 1) }, { h: "SMA20", n: 1, f: (r) => nf(r.sma20) }, { h: "SMA50", n: 1, f: (r) => nf(r.sma50) },
              { h: "P/E", n: 1, f: (r) => nf(r.f?.pe, 1) }, { h: "P/B", n: 1, f: (r) => nf(r.f?.pb, 2) }, { h: "Div", n: 1, f: (r) => (isNum(r.f?.div_yield) ? nf(r.f.div_yield, 2) + "%" : "–") },
-             { h: "Mkt cap", n: 1, f: (r) => big(r.f?.mcap) }], rows)}
-    <div class="btns rel">${cmdBtn("screen rsi<30,value>1B", "oversold likuid")}${cmdBtn("screen price>sma20,sma20>sma50,value>5B", "uptrend")}${cmdBtn("screen chg>5,value>1B --sort chg", "naik kuat")}${cmdBtn("screen pe<10,pe>0,roe>15 --sort roe", "murah & ROE tinggi")}${cmdBtn("screen div>5,mcap>10T --sort div", "dividen tinggi")}</div>
-    <p class="note">Kunci di sisi kanan boleh nama kunci lain (price&gt;sma20). P/E, P/B, dividen, ROE dan mcap hanya ada untuk saham yang fundamentalnya sudah diambil.</p>`;
+             { h: "Mkt cap", n: 1, f: (r) => big(r.f?.mcap) },
+             { h: "Target analis", n: 1, f: (r) => (isNum(r.f?.target) ? nf(r.f.target) : "–"), t: "Target harga rata-rata analis (Yahoo Finance)" },
+             { h: "Ke target", n: 1, f: (r) => pct(upside(r.f?.target, r.price), 1), t: "Selisih harga sekarang ke target rata-rata analis" },
+             { h: "Analis", n: 1, f: (r) => (isNum(r.f?.analysts) ? nf(r.f.analysts) : "–"), t: "Jumlah analis" },
+             { h: "Rekom.", f: (r) => recWord(r.f?.rec) }], rows)}
+    <div class="btns rel">${cmdBtn("screen rsi<30,value>1B", "oversold likuid")}${cmdBtn("screen price>sma20,sma20>sma50,value>5B", "uptrend")}${cmdBtn("screen chg>5,value>1B --sort chg", "naik kuat")}${cmdBtn("screen pe<10,pe>0,roe>15 --sort roe", "murah & ROE tinggi")}${cmdBtn("screen div>5,mcap>10T --sort div", "dividen tinggi")}${cmdBtn("screen upside>20,analysts>=3,value>1B --sort upside", "jauh di bawah target analis")}</div>
+    <p class="note">Kunci di sisi kanan boleh nama kunci lain (price&gt;sma20). P/E, P/B, dividen, ROE, mcap dan target analis hanya ada untuk saham yang fundamentalnya sudah diambil. Klik judul kolom untuk mengurutkan naik/turun.</p>`;
 });
 
 /* pasar */
