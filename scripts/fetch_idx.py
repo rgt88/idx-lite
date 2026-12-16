@@ -4,7 +4,8 @@ Data resmi BEI (idx.co.id) tanpa akun: ringkasan saham (termasuk beli/jual ASING
 (IHSG, LQ45, IDX30, 11 indeks sektor IDX-IC, dll.) dan total transaksi per broker.
 
   python scripts/fetch_idx.py               # sesi hari ini + isi hari yang bolong (maks 5 hari ke belakang)
-  python scripts/fetch_idx.py --days 40     # isi riwayat 40 hari bursa (sekali di awal)
+  python scripts/fetch_idx.py --days 40     # isi riwayat 40 hari bursa
+  python scripts/fetch_idx.py --backfill    # isi mundur sampai ±1 tahun (sekali; ±10 menit)
   python scripts/fetch_idx.py --method browser   # paksa cara browser
 
 idx.co.id dilindungi Cloudflare dan sering menantang jaringan cloud (termasuk GitHub Actions). Urutan cara:
@@ -14,10 +15,10 @@ idx.co.id dilindungi Cloudflare dan sering menantang jaringan cloud (termasuk Gi
      dari laptop (mode lokal) atau runner self-hosted.
 
 Keluaran di docs/data/idx/:
-  days/YYYY-MM-DD.json   ringkasan saham per hari (kompak), disimpan 60 hari bursa
-  foreign.json           foreign flow pasar + per saham (1/5/20 hari) + 20 net buy/sell teratas + riwayat pasar
-  fs/KODE.json           riwayat foreign per saham 60 hari: [tanggal, beli lembar, jual lembar, close, vwap]
-  indices.json           semua indeks BEI hari terakhir + riwayat 60 hari
+  days/YYYY-MM-DD.json   ringkasan saham per hari (kompak), disimpan 250 hari bursa (±1 tahun)
+  foreign.json           foreign flow pasar + per saham (1/5/20/60/120/250 hari) + 20 net buy/sell teratas + riwayat pasar
+  fs/KODE.json           riwayat foreign per saham 250 hari: [tanggal, beli lembar, jual lembar, close, vwap]
+  indices.json           semua indeks BEI hari terakhir + riwayat 250 hari
   brokers.json           nilai/volume/frekuensi transaksi per broker (gabungan beli+jual)
   meta.json              cara yang berhasil, tanggal, status
 Nilai foreign = lembar × harga penutupan (perkiraan; BEI menerbitkan lembar, bukan rupiah).
@@ -34,11 +35,13 @@ DAYS = OUT / "days"
 WIB = timezone(timedelta(hours=7))
 BASE = "https://www.idx.co.id/primary/TradingSummary/"
 HOME = "https://www.idx.co.id/id/data-pasar/ringkasan-perdagangan/ringkasan-saham/"
-KEEP = 60
+KEEP = 250                      # ±1 tahun bursa
+PERIODS = (1, 5, 20, 60, 120, 250)   # 1 hari, 1 minggu, 1 bulan, 3 bulan, 6 bulan, 1 tahun
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--days", type=int, default=0,
-                help="berapa hari bursa ke belakang yang dicek (bawaan: otomatis sejak data terakhir, maks 60)")
+                help="berapa hari bursa ke belakang yang dicek (bawaan: otomatis sejak data terakhir, maks 250)")
+ap.add_argument("--backfill", action="store_true", help="isi mundur riwayat sampai 1 tahun (hari libur dicatat, tidak dicoba ulang)")
 ap.add_argument("--method", choices=["auto", "curl", "browser"], default="auto")
 args = ap.parse_args()
 
@@ -212,8 +215,8 @@ def build():
         rows = hist.get(code, [])
         per[code] = {"close": close, "chg": round((close / prev - 1) * 100, 2) if prev else None, "value": val,
                      "fbuy_val": round(fb * close), "fsell_val": round(fs * close), "net_val": round((fb - fs) * close),
-                     "net_5d": round(net_value(rows, 5)), "net_20d": round(net_value(rows, 20)),
-                     **{f"avg_{k}_{n}d": avg_px(rows, n, i) for n in (1, 5, 20, 60) for k, i in (("buy", 1), ("sell", 2))},
+                     **{f"net_{n}d": round(net_value(rows, n)) for n in PERIODS[1:]},
+                     **{f"avg_buy_{n}d": avg_px(rows, n, 1) for n in PERIODS},
                      "foreign_share": round((fb + fs) * close / (2 * val) * 100, 1) if val else None}
     top = lambda key, rev: [dict(code=k, **v) for k, v in sorted(per.items(), key=lambda kv: kv[1][key], reverse=rev)[:20]]
     market = []
@@ -226,8 +229,7 @@ def build():
         "source": "idx.co.id GetStockSummary", "date": last["date"], "unit": "IDR (lembar × close, perkiraan)",
         "market": market[-1], "market_hist": market,
         "top_buy": top("net_val", True), "top_sell": top("net_val", False),
-        "top_buy_5d": top("net_5d", True), "top_sell_5d": top("net_5d", False),
-        "top_buy_20d": top("net_20d", True), "top_sell_20d": top("net_20d", False),
+        **{f"top_{side}_{n}d": top(f"net_{n}d", side == "buy") for n in PERIODS[1:] for side in ("buy", "sell")},
         "stocks": per})
     # indeks
     ih = {}
@@ -256,8 +258,11 @@ def main():
     if not n:                                       # otomatis: isi semua hari bolong sejak data terakhir
         last = max(have) if have else None
         n = 5 if not last else min(KEEP, max(5, (datetime.now(WIB).date() - date.fromisoformat(last)).days))
-    want = [d for d in trading_days(n) if d.isoformat() not in have]
+    if args.backfill:
+        n = 270
     meta = load(OUT / "meta.json", {}) or {}
+    no_trade = set(meta.get("no_trade", []))          # hari libur bursa yang sudah dipastikan kosong
+    want = [d for d in trading_days(n) if d.isoformat() not in have and d.isoformat() not in no_trade]
     status = {"checked": datetime.now(timezone.utc).isoformat(), "wanted": [d.isoformat() for d in want]}
     if want:
         c, errors = client()
@@ -277,12 +282,15 @@ def main():
                         print(f"  {d}: {len(day['stocks'])} saham, {len(day['indices'])} indeks, {len(day['brokers'])} broker")
                     else:
                         print(f"  {d}: tidak ada perdagangan / belum terbit")
+                        if (datetime.now(WIB).date() - d).days > 3:
+                            no_trade.add(d.isoformat())
                 except Exception as e:
                     print(f"  {d}: gagal {e}")
                     status.setdefault("day_errors", []).append(f"{d}: {str(e)[:120]}")
                 time.sleep(1.2)
             c.close()
             status["got"] = got
+            status["no_trade"] = sorted(no_trade)[-400:]
             status["state"] = "ok" if got or not want else "kosong"
     else:
         status["state"] = "ok"

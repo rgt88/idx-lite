@@ -244,3 +244,13 @@ Catat setiap masalah yang butuh tindakan manual sebagai **GitHub Issue** di repo
 | Matikan / nyalakan foreign-broker | `gh variable set SKIP_FLOW --body 1` / `gh variable delete SKIP_FLOW` |
 | Pratinjau lokal dengan data tayang | `./scripts/update_lokal.sh sync && python -m http.server 8000 -d docs` |
 | Perbarui HSC dari PDF | `python scripts/hsc_update.py --pdf <file>` |
+
+
+## Riwayat asing 1 tahun (update 25)
+
+Data BEI disimpan 250 hari bursa (±1 tahun), cukup untuk rentang 1 hari, 1 minggu, 1 bulan, 3 bulan, 6 bulan, dan 1 tahun.
+Sekali saja setelah pasang update ini, isi mundur dari laptop (±10-15 menit; hari libur dicatat dan tidak dicoba ulang):
+
+    BACKFILL=1 ~/idx-lite/scripts/bei_lokal.sh
+
+Setelah itu jadwal harian laptop cukup menambah satu hari. Bila laptop mati lama, hari yang bolong diisi otomatis saat menyala (maks 250 hari).

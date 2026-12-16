@@ -16,7 +16,7 @@ const PAGES = {
   beli: { title: "Time to buy", desc: "Watchlist saham yang sedang memberi sinyal beli menurut teknikal, fundamental, atau keduanya. Dihitung ulang setiap sore setelah harga diperbarui.", cmd: "buy" },
   ai: { title: "Laporan AI", desc: "Laporan otomatis setelah sesi 1 dan setelah penutupan: angka dihitung skrip, narasinya ditulis AI. Juga dikirim ke Telegram.", cmd: "ai" },
   makro: { title: "Makro & komoditas", desc: "Kurs, IHSG, yield SBN 1–10 tahun, CDS, batubara, CPO, nikel, emas, minyak, dengan grafik tren.", cmd: "macro" },
-  foreign: { title: "Foreign flow", desc: "Saham yang paling banyak dibeli dan dijual investor asing: hari ini, 5 hari, dan 20 hari. Ketuk kode saham untuk riwayatnya.", cmd: "foreign" },
+  foreign: { title: "Foreign flow", desc: "Saham yang paling banyak dibeli dan dijual investor asing: hari ini sampai 1 tahun, lengkap dengan harga rata-rata asing. Ketuk kode saham untuk riwayatnya.", cmd: "foreign" },
   broker: { title: "Broker", desc: "Ranking broker seluruh pasar pada sesi terakhir. Ketuk kode broker untuk melihat saham yang ia beli dan jual.", cmd: "brokers" },
   bandar: { title: "Bandarmology", desc: "Apakah broker terbesar sedang mengumpulkan (akumulasi) atau melepas (distribusi) saham? Dihitung untuk 100 saham paling aktif.", cmd: "bandar screen" },
   screener: { title: "Screener", desc: "Cari saham dengan kriteria harga, teknikal dan fundamental.", cmd: null },

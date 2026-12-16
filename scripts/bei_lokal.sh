@@ -13,6 +13,7 @@
 # Aman diulang: bagian yang sudah ada dilewati; kalau Indo Premier gagal, data BEI tetap terbit.
 set -uo pipefail
 DAYS="${1:-0}"
+EXTRA=""; [ "${BACKFILL:-0}" = "1" ] && EXTRA="--backfill"   # BACKFILL=1 ./bei_lokal.sh  -> isi mundur 1 tahun (sekali)
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 log() { echo "[$(TZ=Asia/Jakarta date '+%F %T') WIB] $*"; }
@@ -41,7 +42,7 @@ done
 # 2. BEI
 log "BEI (idx.co.id)"
 OWN=()
-if python scripts/fetch_idx.py --days "$DAYS" --method curl || python scripts/fetch_idx.py --days "$DAYS" --method browser; then
+if python scripts/fetch_idx.py --days "$DAYS" $EXTRA --method curl || python scripts/fetch_idx.py --days "$DAYS" $EXTRA --method browser; then
   OWN+=(data/idx)
 else
   log "BEI gagal (Cloudflare menolak?); data BEI lama dipertahankan"

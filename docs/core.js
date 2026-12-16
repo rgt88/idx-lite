@@ -150,56 +150,12 @@ function sortRows(rows, get, asc) {
 
 /* ---------- tampilan ---------- */
 function table(cols, rows, empty = "Tidak ada baris.") {
-  const sortable = rows.length > 1;
-  const head = cols.map((c) => `<th class="${c.n ? "n" : ""}${sortable && c.h ? " srt" : ""}" ${c.t ? `title="${esc(c.t)}"` : sortable && c.h ? 'title="Klik untuk mengurutkan"' : ""}${sortable && c.h ? ' tabindex="0" aria-sort="none"' : ""}>${c.h}</th>`).join("");
+  const head = cols.map((c) => `<th class="${c.n ? "n" : ""}" ${c.t ? `title="${esc(c.t)}"` : ""}>${c.h}</th>`).join("");
   const body = rows.length
     ? rows.map((r, i) => `<tr>${cols.map((c) => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(r, i) : esc(r[c.k] ?? "–")}</td>`).join("")}</tr>`).join("")
     : `<tr><td colspan="${cols.length}" class="muted">${empty}</td></tr>`;
   return `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
-/* urut tabel: klik judul kolom (naik/turun). Angka dibaca dari teks sel berformat Indonesia: 1.234,5 · +12,3% · 4,2 T */
-(function sortableTables() {
-  const MULT = { K: 1e3, M: 1e6, B: 1e9, T: 1e12 };
-  const val = (td) => {
-    const t = (td?.dataset.v ?? td?.textContent ?? "").trim().replace(/\u2212/g, "-");
-    const dm = t.match(/^(\d{1,2}) (Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des)\w* (\d{4})/);
-    if (dm) return { s: `${dm[3]}-${String(["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"].indexOf(dm[2]) + 1).padStart(2, "0")}-${dm[1].padStart(2, "0")}` };
-    const m = t.match(/^([+-]?)(\d[\d.]*)(?:,(\d+))?\s*(%|[KMBT]\b)?/);
-    if (!m) return t === "" || t === "–" ? null : { s: t.toLowerCase() };
-    if (/^\d{4}-\d{2}-\d{2}/.test(t)) return { s: t };
-    const n = parseFloat(m[2].replace(/\./g, "") + (m[3] ? "." + m[3] : ""));
-    return { n: (m[1] === "-" ? -1 : 1) * n * (MULT[m[4]] || 1) };
-  };
-  const css = document.createElement("style");
-  css.textContent = "th.srt{cursor:pointer;user-select:none;white-space:nowrap}th.srt:hover{text-decoration:underline}th.srt:focus-visible{outline:2px solid currentColor;outline-offset:-2px}th.srt[aria-sort=ascending]::after{content:' \\25B2';font-size:.7em}th.srt[aria-sort=descending]::after{content:' \\25BC';font-size:.7em}";
-  document.head.appendChild(css);
-  const sortBy = (th) => {
-    const tbl = th.closest("table"), tb = tbl?.tBodies[0];
-    if (!tb) return;
-    const idx = th.cellIndex, rows = [...tb.rows];
-    const vals = rows.map((r) => val(r.cells[idx]));
-    const numeric = vals.filter((v) => v?.n != null).length >= vals.filter(Boolean).length / 2;
-    const dir = th.getAttribute("aria-sort") === "descending" ? "ascending" : th.getAttribute("aria-sort") === "ascending" ? "descending" : numeric ? "descending" : "ascending";
-    tbl.querySelectorAll("th.srt").forEach((h) => h.setAttribute("aria-sort", "none"));
-    th.setAttribute("aria-sort", dir);
-    const sign = dir === "ascending" ? 1 : -1;
-    const order = rows.map((r, i) => ({ r, i, v: vals[i] }));
-    order.sort((x, y) => {
-      const a = x.v, b = y.v;
-      if (!a && !b) return x.i - y.i;
-      if (!a) return 1;
-      if (!b) return -1;
-      const av = numeric ? a.n : a.s ?? String(a.n), bv = numeric ? b.n : b.s ?? String(b.n);
-      if (av == null && bv == null) return x.i - y.i;
-      if (av == null) return 1;
-      if (bv == null) return -1;
-      return (av > bv ? 1 : av < bv ? -1 : x.i - y.i) * sign;
-    });
-    order.forEach((o) => tb.appendChild(o.r));
-  };
-  document.addEventListener("click", (e) => { const th = e.target.closest?.("th.srt"); if (th) sortBy(th); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { const th = e.target.closest?.("th.srt"); if (th) { e.preventDefault(); sortBy(th); } } });
-})();
 const kv = (pairs) => `<div class="kv">${pairs.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
 const card = (l, v, s = "") => `<div class="card"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
 function envNote(env) {
@@ -780,13 +736,9 @@ def("screen", "screen rsi<30,value>1B", "Saring semua saham. Kunci: price, chg, 
     ${table([{ h: "Kode", f: (r) => symLink(r.symbol) }, { h: "Harga", n: 1, f: (r) => nf(r.price) }, { h: "Chg", n: 1, f: (r) => pct(r.change_pct) },
              { h: "Nilai", n: 1, f: (r) => big(r.value) }, { h: "RSI", n: 1, f: (r) => nf(r.rsi14, 1) }, { h: "SMA20", n: 1, f: (r) => nf(r.sma20) }, { h: "SMA50", n: 1, f: (r) => nf(r.sma50) },
              { h: "P/E", n: 1, f: (r) => nf(r.f?.pe, 1) }, { h: "P/B", n: 1, f: (r) => nf(r.f?.pb, 2) }, { h: "Div", n: 1, f: (r) => (isNum(r.f?.div_yield) ? nf(r.f.div_yield, 2) + "%" : "–") },
-             { h: "Mkt cap", n: 1, f: (r) => big(r.f?.mcap) },
-             { h: "Target analis", n: 1, f: (r) => (isNum(r.f?.target) ? nf(r.f.target) : "–"), t: "Target harga rata-rata analis (Yahoo Finance)" },
-             { h: "Ke target", n: 1, f: (r) => pct(upside(r.f?.target, r.price), 1), t: "Selisih harga sekarang ke target rata-rata analis" },
-             { h: "Analis", n: 1, f: (r) => (isNum(r.f?.analysts) ? nf(r.f.analysts) : "–"), t: "Jumlah analis" },
-             { h: "Rekom.", f: (r) => recWord(r.f?.rec) }], rows)}
-    <div class="btns rel">${cmdBtn("screen rsi<30,value>1B", "oversold likuid")}${cmdBtn("screen price>sma20,sma20>sma50,value>5B", "uptrend")}${cmdBtn("screen chg>5,value>1B --sort chg", "naik kuat")}${cmdBtn("screen pe<10,pe>0,roe>15 --sort roe", "murah & ROE tinggi")}${cmdBtn("screen div>5,mcap>10T --sort div", "dividen tinggi")}${cmdBtn("screen upside>20,analysts>=3,value>1B --sort upside", "jauh di bawah target analis")}</div>
-    <p class="note">Kunci di sisi kanan boleh nama kunci lain (price&gt;sma20). P/E, P/B, dividen, ROE, mcap dan target analis hanya ada untuk saham yang fundamentalnya sudah diambil. Klik judul kolom untuk mengurutkan naik/turun.</p>`;
+             { h: "Mkt cap", n: 1, f: (r) => big(r.f?.mcap) }], rows)}
+    <div class="btns rel">${cmdBtn("screen rsi<30,value>1B", "oversold likuid")}${cmdBtn("screen price>sma20,sma20>sma50,value>5B", "uptrend")}${cmdBtn("screen chg>5,value>1B --sort chg", "naik kuat")}${cmdBtn("screen pe<10,pe>0,roe>15 --sort roe", "murah & ROE tinggi")}${cmdBtn("screen div>5,mcap>10T --sort div", "dividen tinggi")}</div>
+    <p class="note">Kunci di sisi kanan boleh nama kunci lain (price&gt;sma20). P/E, P/B, dividen, ROE dan mcap hanya ada untuk saham yang fundamentalnya sudah diambil.</p>`;
 });
 
 /* pasar */
