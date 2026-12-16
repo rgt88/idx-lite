@@ -130,14 +130,14 @@ class Breaker:
         return text + (f", sisa dilewati: {self.tripped}" if self.tripped else "")
 
 
-# 3. Broker summary per saham (sesi terakhir), 20 saham per panggilan
+# 3. Broker summary per saham (sesi terakhir), 10 saham per panggilan (batas CLI idx)
 ok = 0
 todo = symbols[: args.broker_top]
 br = Breaker("broker")
-for i in range(0, len(todo), 20):
+for i in range(0, len(todo), 10):
     if br.tripped or time.time() > DEADLINE:
         break
-    batch = todo[i:i + 20]
+    batch = todo[i:i + 10]
     env, err = run(["broker", ",".join(batch)], timeout=240)
     summaries = env["data"] if env else []
     if not env:  # satu saham bermasalah bisa menggagalkan satu batch: ulangi satu per satu

@@ -30,7 +30,7 @@
 #qlist li > span:last-child { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #qlist li[aria-selected="true"], #qlist li:hover { background: var(--chip); }
 .term { font-size: 13px; color: var(--muted); text-decoration: none; white-space: nowrap; }
-.term:first-of-type { margin-left: auto; }
+
 .term:hover { color: var(--fg); }
 
 .mainnav { max-width: 1240px; margin: 0 auto; padding: 0 14px; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
@@ -256,3 +256,55 @@ td .tags { min-width: 240px; flex-wrap: wrap; }
 .app .hsc { font-family: var(--sans); font-weight: 800; }
 
 .stale { color: var(--down); font-weight: 600; }
+
+/* ================= Gaya Pro untuk tampilan utama (html[data-look="pro"]) =================
+   Warna dan huruf mengikuti Mode Pro; tata letak tetap tampilan utama (ramah HP). */
+:root[data-look="pro"] {
+  --bg: #000; --panel: #070605; --fg: #ecebe4; --muted: #8c8577; --line: #262420;
+  --accent: #ffa028; --accent-fg: #000; --gold: #ffa028; --chip: #15130f;
+  --up: #22d67a; --down: #ff4b42; --foreign: #ff4b42; --local: #b99bff; --state: #22d67a;
+  --map-up: #0f9d58; --map-down: #d93025; --map-flat: #2b2b2b;
+  --sans: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[data-look="pro"] body { background: #000; }
+[data-look="pro"] .app { font-size: 13.5px; }
+[data-look="pro"] .appbar { background: #000; border-bottom-color: #2a2620; }
+[data-look="pro"] .mainnav a[aria-current="page"] { color: #000; background: var(--accent); }
+[data-look="pro"] .mainnav a[aria-current="page"]::after { display: none; }
+[data-look="pro"] .mainnav a { padding: 6px 10px; margin: 4px 0; text-transform: uppercase; font-size: 12.5px; letter-spacing: .03em; }
+[data-look="pro"] .app .brand { color: #000; background: var(--accent); padding: 2px 8px; font-size: 17px; }
+[data-look="pro"] .app .brand b { color: #000; }
+[data-look="pro"] .mark { display: none; }
+[data-look="pro"] #search { background: #000; border-color: #3a3226; border-radius: 0; }
+[data-look="pro"] #q { color: var(--accent); }
+[data-look="pro"] #qlist { border-radius: 0; background: #0b0a08; }
+[data-look="pro"] .pane, [data-look="pro"] .controls, [data-look="pro"] .blk, [data-look="pro"] .card, [data-look="pro"] .ti,
+[data-look="pro"] .ai-card, [data-look="pro"] .menu-l a, [data-look="pro"] .mp, [data-look="pro"] .empty, [data-look="pro"] .seg,
+[data-look="pro"] .seg button, [data-look="pro"] .chip, [data-look="pro"] .btn, [data-look="pro"] .primary, [data-look="pro"] .ghost,
+[data-look="pro"] .tag, [data-look="pro"] .st, [data-look="pro"] .hsc, [data-look="pro"] .flag { border-radius: 0; }
+[data-look="pro"] .pane, [data-look="pro"] .blk, [data-look="pro"] .controls { background: #050504; border-color: #1f1d19; }
+[data-look="pro"] .blk { border-top: 2px solid var(--accent); }
+[data-look="pro"] .app h2, [data-look="pro"] .app .pane h3, [data-look="pro"] .app .body h3 { color: var(--accent); text-transform: uppercase; letter-spacing: .04em; font-size: 13px; }
+[data-look="pro"] .page-head h1, [data-look="pro"] .sh-top h1 { color: var(--accent); letter-spacing: 0; }
+[data-look="pro"] .app th { color: var(--accent); background: #0d0b07; }
+[data-look="pro"] .app tr:nth-child(even) td { background: #070604; }
+[data-look="pro"] .app a.sym, [data-look="pro"] .app a.code { color: var(--fg); }
+[data-look="pro"] .app a.sym:hover { color: var(--accent); }
+[data-look="pro"] .seg { background: none; gap: 2px; padding: 0; }
+[data-look="pro"] .seg button, [data-look="pro"] .chip, [data-look="pro"] .app .btn { background: #111; color: var(--accent); border: 1px solid #2a2620; }
+[data-look="pro"] .seg button[aria-pressed="true"], [data-look="pro"] .chip[aria-pressed="true"] { background: var(--accent); color: #000; box-shadow: none; }
+[data-look="pro"] .primary { background: var(--accent); color: #000; }
+[data-look="pro"] .tabs a[aria-selected="true"] { color: #000; background: var(--accent); border-bottom-color: var(--accent); }
+[data-look="pro"] .hx-v { letter-spacing: -.02em; }
+[data-look="pro"] .card .l, [data-look="pro"] .qt > span:first-child, [data-look="pro"] .hx-l { color: var(--accent); }
+[data-look="pro"] .tabbar { background: #000; }
+[data-look="pro"] .tabbar a[aria-current="page"] { color: var(--accent); }
+[data-look="pro"] .foot a, [data-look="pro"] .note a, [data-look="pro"] .news-t:hover, [data-look="pro"] .empty a { color: #5fa8ff; }
+[data-look="pro"] .mp-t, [data-look="pro"] .mp-t:visited { color: #fff; }
+[data-look="pro"] .menu-l a { color: var(--fg); }
+[data-look="pro"] .mainnav a, [data-look="pro"] .tabs a, [data-look="pro"] .tabbar a { color: var(--muted); }
+[data-look="pro"] .mainnav a[aria-current="page"], [data-look="pro"] .tabs a[aria-selected="true"] { color: #000; }
+.look { background: none; border: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 12.5px; padding: 3px 8px; cursor: pointer; margin-left: auto; border-radius: 6px; }
+[data-look="pro"] .look { border-radius: 0; color: var(--accent); border-color: #3a3226; }
+.term.look + .term { margin-left: 0; }

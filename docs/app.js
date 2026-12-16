@@ -277,3 +277,18 @@ window.addEventListener("hashchange", render);
   if (legacy) { history.replaceState(null, "", location.pathname + (routeFor(legacy) || "#/")); }
   render();
 })();
+
+/* ganti gaya tampilan (Pro hitam-amber / Biasa) */
+(() => {
+  const b = document.getElementById("look");
+  if (!b) return;
+  const label = () => { b.textContent = document.documentElement.dataset.look === "pro" ? "Gaya: Pro" : "Gaya: Biasa"; };
+  label();
+  b.addEventListener("click", () => {
+    const next = document.documentElement.dataset.look === "pro" ? "biasa" : "pro";
+    document.documentElement.dataset.look = next;
+    try { localStorage.setItem("idxlite.look", next); } catch (e) { /* mode privat */ }
+    label();
+    render();   // gambar ulang grafik dengan warna baru
+  });
+})();
