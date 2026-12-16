@@ -221,3 +221,5 @@ details.rules summary { cursor: pointer; font-weight: 600; }
 .tg b { margin-right: 4px; }
 .tg.pos b { color: var(--up); }
 .tg.neg b { color: var(--down); }
+
+.stale { color: var(--down); font-weight: 600; }

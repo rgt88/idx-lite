@@ -64,3 +64,8 @@ python -m http.server 8000 -d docs
 ```
 
 Hanya informasi, bukan saran investasi.
+
+
+## Mode Pro (`pro.html`)
+
+Layar kerja multi-panel bergaya terminal profesional: 1/2/4/6 panel, tiap panel punya baris perintah sendiri, pita harga berjalan, status sesi BEI dan jam WIB. Kode fungsi: `KODE GP` (grafik), `DES`, `TA`, `FA`, `ANR`, `OWN`, `BRK`, `FF`, `BDR`, `CN`, `HP`; fungsi pasar `HOME`, `IMAP`, `WEI`, `MOV`, `FFL`/`FFL5`/`FFL20`, `BRKR`, `BAND`, `TOP`, `N`, `TTB`, `ECO`, `DVD`, `EQS`, `HSC`, `AI`. Perintah biasa tetap berlaku. Panel bertanda ⛓ A ikut berganti saham saat sebuah kode diklik. Susunan panel tersimpan di browser.

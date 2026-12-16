@@ -86,9 +86,9 @@ Setiap sumber data punya workflow sendiri. Kalau satu sumber error atau lambat, 
 | fundamental | `fundamental.yml` | 16:45 | `fundamentals.json`, `fundamentals/` |
 | kepemilikan | `kepemilikan.yml` | 17:00 | `ownership/` |
 | brief | `brief.yml` | 17:15 | `brief/`, `brief_index.json` |
-| foreign-broker | `flow.yml` | 19:30 | `flow/` |
+| foreign-broker | `flow.yml` (manual) + laptop | lewat `bei_lokal.sh` setiap sore | `flow/` |
 | sinyal | `sinyal.yml` | setiap kali harga/fundamental selesai sukses; cadangan 17:40 dan 20:15 | `signals.json` |
-| bei | `bei.yml` | dipicu pengatur mulai 16:20, diulang sampai sesi hari ini masuk; cadangan 16:47 dan 19:47 | `idx/` |
+| bei (laptop) | `scripts/bei_lokal.sh` lewat Task Scheduler Windows | 17:00 hari bursa + setiap login | `idx/`, `flow/` |
 | berita | `berita.yml` | dipicu pengatur ±tiap 4 jam (07:00–21:00); cadangan 07:17, 12:17, 17:17 setiap hari | `news/` |
 | laporan-ai | `ai.yml` | 12:10 Sen–Kam, 11:40 Jum (sesi 1); 17:05 (penutupan) | `ai/` + pesan Telegram |
 

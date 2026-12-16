@@ -1,10 +1,9 @@
 name: bei
 # Data resmi BEI tanpa akun: ringkasan saham (beli/jual ASING per saham), semua indeks (termasuk 11 indeks sektor)
 # dan total transaksi per broker. Cloudflare BEI ditembus dengan curl_cffi lalu, kalau perlu, browser Chromium.
-# Dipicu pengatur setelah 16:20 WIB dan diulang sampai sesi hari ini masuk; cadangan 16:47 dan 19:47 WIB.
+# idx.co.id menolak jaringan GitHub, jadi pengambilan harian dilakukan dari laptop: scripts/bei_lokal.sh.
+# Workflow ini hanya untuk dicoba manual kalau suatu saat aksesnya pulih.
 on:
-  schedule:
-    - cron: "47 9,12 * * 1-5"
   workflow_dispatch:
     inputs:
       hari:

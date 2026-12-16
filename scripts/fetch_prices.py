@@ -212,7 +212,12 @@ for sym in symbols:
         e["stale"] = True
     stocks.append(e)
 
-dump(OUT / "summary.json", {"updated": datetime.now(timezone.utc).isoformat(), "session": session, "stocks": stocks})
+# final = harga penutupan: diambil setelah 16:20 WIB pada hari sesi itu (atau sesi sudah lewat).
+# Pengambilan siang hari menghasilkan candle berjalan; pengatur akan mengulang harga sampai final.
+now_wib = datetime.now(WIB)
+final = session < now_wib.date().isoformat() or (now_wib.hour, now_wib.minute) >= (16, 20)
+dump(OUT / "summary.json", {"updated": datetime.now(timezone.utc).isoformat(), "session": session, "final": final, "stocks": stocks})
+print("harga penutupan final" if final else "PERHATIAN: diambil saat bursa belum tutup; akan diulang setelah 16:20 WIB")
 print(f"selesai: {len(stocks)} saham ditulis, {len(still_failed)} tanpa data sama sekali")
 if still_failed:
     print("tanpa data:", " ".join(still_failed[:50]), "..." if len(still_failed) > 50 else "")

@@ -131,6 +131,28 @@ Uji tanpa mengirim Telegram: `python scripts/ai_report.py full --no-send --force
 3. Settings → Pages di GitHub: sumber tetap branch `gh-pages`, folder `/ (root)`.
 4. Kalau GitHub Pages sendiri bermasalah, cek https://www.githubstatus.com.
 
+### Pekerjaan laptop (BEI + broker summary)
+
+idx.co.id dan Indo Premier menolak jaringan GitHub, jadi dua data ini diambil dari laptop oleh `scripts/bei_lokal.sh`:
+data BEI (foreign per saham, indeks sektor, total broker) dan broker summary per saham + bandar (Indo Premier, lewat CLI idx).
+Skrip otomatis mengisi semua hari BEI yang bolong (maks 60 hari bursa) dan hanya menerbitkan `data/idx` dan `data/flow`.
+
+Pasang jadwalnya sekali dari PowerShell (tidak perlu Administrator):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "\\wsl$\Ubuntu\home\<user WSL>\idx-lite\scripts\jadwal_laptop.ps1"
+Start-ScheduledTask -TaskName "IDX Lite Laptop"
+```
+
+Tugas berjalan Senin–Jumat 17:00 dan setiap login Windows (tertunda 3 menit). Log: `tail -30 ~/idx-lite-bei.log`.
+Broker summary butuh CLI idx di WSL (`idx version`); kalau belum ada, pasang dengan skrip instalasi di https://github.com/fzn0x/idx.
+
+### HSC
+
+Daftar ada di `docs/data/hsc.json` (dilacak di main). Workflow berita mendeteksi berita pengumuman HSC yang lebih baru dari daftar
+itu; halaman HSC lalu menampilkan peringatan merah dan `cek_status.py` menandai HSC. Unduh PDF pengumumannya dari idx.co.id
+(menu Berita → Pengumuman, kata kunci HSC) lalu jalankan `python scripts/hsc_update.py --pdf FILE.pdf`, commit, push.
+
 ### BEI SUMBER ERROR (diblokir)
 
 Cloudflare idx.co.id menolak curl_cffi dan browser dari GitHub Actions. Data lama tetap tayang.

@@ -130,18 +130,26 @@ def main():
         consider("ai.yml", start=s1_start, max_tries=6, gap=15, need_success=99, extra=["jenis=sesi1"],
                  reason="laporan sesi 1 belum ada")
 
-    # harga: mulai 16:25; diulang (maks 4×/hari, jarak 60 menit) selama sesi hari ini belum masuk
+    # harga: mulai 16:25; diulang (maks 4×/hari, jarak 45 menit) sampai harga PENUTUPAN hari ini tayang.
+    # Harga yang diambil siang hari (candle berjalan) tidak dihitung selesai.
     summ = live("summary.json") or {}
     session = summ.get("session") or max((x["date"] for x in summ.get("stocks", [])), default="")
-    if session < today:
-        consider("harga.yml", start=(16, 25), max_tries=4, gap=60, need_success=99, reason=f"sesi tayang {session or '-'}")
+    final = summ.get("final")
+    if final is None:                                   # data lama tanpa penanda: lihat jam pengambilannya
+        try:
+            up = datetime.fromisoformat(summ["updated"].replace("Z", "+00:00")).astimezone(WIB)
+            final = session < up.date().isoformat() or (up.hour, up.minute) >= (16, 20)
+        except Exception:
+            final = False
+    if session < today or not final:
+        consider("harga.yml", start=(16, 25), max_tries=4, gap=45, need_success=99,
+                 reason=f"sesi tayang {session or '-'}{'' if final else ' (belum harga penutupan)'}")
     else:
-        print(f"  harga.yml: sesi {session} sudah tayang")
+        print(f"  harga.yml: harga penutupan {session} sudah tayang")
+    price_done = session >= today and final
 
-    # BEI (foreign per saham, indeks sektor, broker): mulai 16:20, diulang sampai sesi hari ini masuk
-    bei = live("idx/meta.json") or {}
-    if (bei.get("last_date") or "") < today:
-        consider("bei.yml", start=(16, 20), max_tries=4, gap=45, need_success=99, reason=f"data BEI terakhir {bei.get('last_date') or '-'}")
+    # BEI (foreign, indeks sektor, broker) dan broker summary IPOT diambil dari LAPTOP (scripts/bei_lokal.sh),
+    # karena idx.co.id dan Indo Premier menolak jaringan GitHub. Pengatur tidak memicunya di sini.
 
     # fundamental, kepemilikan, brief: sekali sehari setelah harga
     consider("fundamental.yml", start=(16, 45), max_tries=2, gap=60)
@@ -154,13 +162,9 @@ def main():
         consider("sinyal.yml", start=(16, 30), max_tries=6, gap=20, need_success=99, reason="sinyal tertinggal dari harga")
 
     # laporan AI penutupan: setelah harga hari ini tayang (paling lambat dicoba 18:30)
-    if os.environ.get("SKIP_AI") != "1" and f"{today}-full" not in have and (session >= today or at(18, 30)):
+    if os.environ.get("SKIP_AI") != "1" and f"{today}-full" not in have and (price_done or at(18, 30)):
         consider("ai.yml", start=(17, 5), max_tries=6, gap=30, need_success=99, extra=["jenis=full"],
                  reason="laporan penutupan belum ada")
-
-    # foreign & broker: sekali sehari setelah 19:30
-    if os.environ.get("SKIP_FLOW") != "1":
-        consider("flow.yml", start=(19, 30), max_tries=2, gap=60)
 
     if not plan:
         print("Tidak ada yang perlu dipicu.")

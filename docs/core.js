@@ -1250,7 +1250,9 @@ def("hsc", "hsc [--new] [--sort pct|value|chg]", "Daftar saham Kepemilikan Saham
   rows = sortRows(rows, getters[key], !!a.flags.asc);
   const nNew = HSC.codes.filter((c) => hscDetail(c)?.new).length;
   const marks = Object.entries(HSC.marks || {}).map(([m, t]) => `<b>${esc(m)}</b> ${esc(t)}`).join("<br>");
-  return `
+  const al = (await getJSON("news/meta.json", true))?.hsc_alert;
+  const alert = al ? `<div class="empty err"><b>Ada pengumuman HSC yang lebih baru dari daftar ini.</b><p>${esc(al.source)}, ${esc(tgl(al.date))}: <a href="${esc(al.url)}" target="_blank" rel="noopener">${esc(al.title)}</a>. Unduh PDF pengumumannya dari idx.co.id lalu jalankan <code>python scripts/hsc_update.py --pdf FILE.pdf</code>.</p></div>` : "";
+  return `${alert}
     <div class="flag" role="note"><b>⚑ ${nf(HSC.codes.length)} saham HSC</b>${HSC.details ? ` · ${nf(nNew)} baru` : ""}${HSC.evaluated ? ` · evaluasi per ${tgl(HSC.evaluated)}` : ""}${HSC.effective ? ` · keluar dari IHSG mulai ${tgl(HSC.effective)}` : ""}
       <br><span class="muted">${hscSrc()}</span>${HSC.note ? `<br>${esc(HSC.note)}` : ""}</div>
     <p class="muted">${a.flags.new ? `${nf(rows.length)} saham baru` : `${nf(rows.length)} saham`} · urut ${esc(key)}</p>
@@ -1433,12 +1435,31 @@ function pushHist(line) {
 
 
 /* ---------- status data ---------- */
+/* sesi bursa terakhir yang seharusnya sudah ada (hari kerja; libur bursa tidak diperhitungkan) */
+function expectedSession() {
+  const w = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
+  if (w.getHours() * 60 + w.getMinutes() < 16 * 60 + 20) w.setDate(w.getDate() - 1);
+  while (w.getDay() === 0 || w.getDay() === 6) w.setDate(w.getDate() - 1);
+  return `${w.getFullYear()}-${String(w.getMonth() + 1).padStart(2, "0")}-${String(w.getDate()).padStart(2, "0")}`;
+}
+/* status kesegaran tiap sumber: [label, tanggal data, segar?] */
+async function freshParts() {
+  const [s, bei, fl, f, nm] = await Promise.all([getJSON("summary.json", true), getJSON("idx/meta.json", true), getJSON("flow/meta.json", true),
+    getJSON("fundamentals.json", true), getJSON("news/meta.json", true)]);
+  const exp = expectedSession(), out = [];
+  if (s) out.push(["harga", s.session || "", (s.session || "") >= exp && s.final !== false, s.final === false ? "belum harga penutupan" : ""]);
+  if (bei) out.push(["BEI/asing", bei.last_date || "", (bei.last_date || "") >= exp, ""]);
+  if (fl) {
+    const ok = Object.values(fl.status || {}).some((v) => String(v).startsWith("ok") || /^[1-9]\d*\//.test(String(v)));
+    out.push(["broker", (fl.updated || "").slice(0, 10), ok && (fl.updated || "").slice(0, 10) >= exp, ok ? "" : "sumber gagal"]);
+  }
+  if (f) out.push(["fundamental", (f.updated || "").slice(0, 10), true, ""]);
+  if (HSC) out.push(["HSC", HSC.as_of || "", !nm?.hsc_alert, nm?.hsc_alert ? "ada pengumuman baru" : ""]);
+  return out;
+}
 async function freshness() {
-  const [s, m, f] = await Promise.all([getJSON("summary.json", true), getJSON("flow/meta.json", true), getJSON("fundamentals.json", true)]);
-  const parts = [];
-  if (s) parts.push(`harga ${wib(s.updated)}`);
-  if (m) parts.push(`foreign & broker ${wib(m.updated)}`);
-  if (f) parts.push(`fundamental ${wib(f.updated)}`);
   const el = $("#fresh");
-  if (el) el.textContent = parts.length ? "Diperbarui: " + parts.join(" · ") : "Data belum tersedia.";
+  if (!el) return;
+  const parts = await freshParts();
+  el.innerHTML = parts.length ? "Data: " + parts.map(([l, d, ok, why]) => `<span class="${ok ? "" : "stale"}" title="${esc(why || (ok ? "terbaru" : "tertinggal"))}">${esc(l)} ${esc(d ? tgl(d) : "–")}${ok ? "" : " ⚠"}</span>`).join(" · ") : "Data belum tersedia.";
 }

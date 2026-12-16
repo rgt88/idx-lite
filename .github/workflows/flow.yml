@@ -1,10 +1,8 @@
 name: foreign-broker
-# Foreign flow, broker summary, bandarmology (Indo Premier / idx.co.id). 19:30 WIB.
-# Matikan sementara tanpa mengubah kode: gh variable set SKIP_FLOW --body 1
-# Nyalakan lagi:                         gh variable delete SKIP_FLOW
+# Broker summary, bandarmology, foreign (Indo Premier lewat CLI idx). Indo Premier dan idx.co.id menolak jaringan
+# GitHub (HTTP 502 / Cloudflare), jadi pengambilan harian dipindah ke laptop: scripts/bei_lokal.sh.
+# Workflow ini hanya untuk dicoba manual (Run workflow) kalau suatu saat aksesnya pulih.
 on:
-  schedule:
-    - cron: "30 12 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write

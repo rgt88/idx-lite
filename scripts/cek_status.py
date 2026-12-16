@@ -89,8 +89,8 @@ if not s:
     add("harga", "GAGAL", "summary.json tidak bisa dibaca")
 else:
     last = max((x["date"] for x in s["stocks"]), default=None)
-    ok = last and date.fromisoformat(last) >= SESSION
-    add("harga", "OK" if ok else "TELAT", f"sesi {last} (seharusnya {SESSION}), {len(s['stocks'])} saham, diambil {age(parse_ts(s.get('updated')))}")
+    ok = last and date.fromisoformat(last) >= SESSION and s.get("final", True) is not False
+    add("harga", "OK" if ok else ("BELUM FINAL" if s.get("final") is False else "TELAT"), f"sesi {last} (seharusnya {SESSION}), {len(s['stocks'])} saham, diambil {age(parse_ts(s.get('updated')))}")
 
 # fundamental
 f = get("fundamentals.json")
@@ -153,12 +153,12 @@ else:
 # data resmi BEI (foreign per saham, indeks, broker)
 bm = get("idx/meta.json")
 if not bm:
-    add("bei", "BELUM ADA", "idx/meta.json belum ada (jalankan: gh workflow run bei.yml -f hari=40)")
+    add("bei", "BELUM ADA", "idx/meta.json belum ada (jalankan di laptop: ./scripts/bei_lokal.sh)")
 else:
     ld = bm.get("last_date")
     ok = ld and date.fromisoformat(ld) >= SESSION
     st = bm.get("state")
-    add("bei", "OK" if ok else ("SUMBER ERROR" if st == "diblokir" else "TELAT"),
+    add("bei", "OK" if ok else ("SUMBER ERROR" if st == "diblokir" else "TELAT (laptop belum jalan?)"),
         f"sesi {ld}, cara {bm.get('method') or '-'}" + (f"; {'; '.join(bm.get('errors') or [])[:140]}" if st == "diblokir" else ""))
 
 # TradingView (peta pasar, komoditas, yield 1Y)

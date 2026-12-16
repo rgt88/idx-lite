@@ -37,7 +37,8 @@ HOME = "https://www.idx.co.id/id/data-pasar/ringkasan-perdagangan/ringkasan-saha
 KEEP = 60
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--days", type=int, default=5, help="berapa hari bursa ke belakang yang dicek")
+ap.add_argument("--days", type=int, default=0,
+                help="berapa hari bursa ke belakang yang dicek (bawaan: otomatis sejak data terakhir, maks 60)")
 ap.add_argument("--method", choices=["auto", "curl", "browser"], default="auto")
 args = ap.parse_args()
 
@@ -243,7 +244,11 @@ def build():
 
 def main():
     have = {f.stem for f in DAYS.glob("*.json")}
-    want = [d for d in trading_days(args.days) if d.isoformat() not in have]
+    n = args.days
+    if not n:                                       # otomatis: isi semua hari bolong sejak data terakhir
+        last = max(have) if have else None
+        n = 5 if not last else min(KEEP, max(5, (datetime.now(WIB).date() - date.fromisoformat(last)).days))
+    want = [d for d in trading_days(n) if d.isoformat() not in have]
     meta = load(OUT / "meta.json", {}) or {}
     status = {"checked": datetime.now(timezone.utc).isoformat(), "wanted": [d.isoformat() for d in want]}
     if want:

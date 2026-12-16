@@ -327,6 +327,19 @@ def aggregate(articles):
     return themes_out, impact, sorted(unmapped.values(), key=lambda u: -u["n"])
 
 
+def hsc_alert(articles):
+    """Berita pengumuman HSC yang lebih baru dari daftar di hsc.json -> tanda bahwa daftar perlu diperbarui."""
+    hsc = load(DATA / "hsc.json", {}) or {}
+    as_of = hsc.get("as_of") or ""
+    pat = re.compile(r"\bHSC\b|terkonsentrasi tinggi|konsentrasi kepemilikan", re.I)
+    act = re.compile(r"umum|daftar|masuk|keluar|tambah|baru|tetapkan|rilis", re.I)
+    hits = [a for a in articles if pat.search(a["t"]) and act.search(a["t"]) and a["d"][:10] > as_of]
+    if not hits:
+        return None
+    a = min(hits, key=lambda x: x["d"])               # berita pertama setelah daftar terakhir
+    return {"date": a["d"][:10], "title": a["t"], "url": a["u"], "source": a["s"], "list_as_of": as_of, "count": len(hits)}
+
+
 # ------------------------------------------------------------------ utama
 def main():
     sources = load(DATA / "news_sources.json", {"feeds": []})["feeds"]
@@ -389,7 +402,8 @@ def main():
     dump(OUT / "themes.json", {"updated": NOW.isoformat(), "themes": themes, "unmapped": unmapped[:20]})
     dump(OUT / "impact.json", {"updated": NOW.isoformat(), "stocks": impact})
     dump(OUT / "meta.json", {"updated": NOW.isoformat(), "feeds": status, "articles": len(articles), "new": len(new),
-                             "ai_tagged": ai_ok, "ai_info": ai_info, "themes_version": THEMES.get("version")})
+                             "ai_tagged": ai_ok, "ai_info": ai_info, "themes_version": THEMES.get("version"),
+                             "hsc_alert": hsc_alert(articles)})
     act = [t for t in themes if t["active"]]
     print(f"selesai: {len(articles)} berita (7 hari), {ai_ok} ditandai AI; tema aktif: "
           + ", ".join(f"{t['label']} {'↑' if t['dir'] == 'up' else '↓'} ({t['score']:+.2f})" for t in act[:8]))
