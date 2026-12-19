@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDX Lite Pro</title>
+<meta name="description" content="Mode Pro IDX Lite: layar kerja multi-panel bergaya terminal profesional untuk saham Indonesia.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="terminal.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="pro.css">
+</head>
+<body class="pro">
+<header class="pbar">
+  <a class="plogo" href="pro.html" title="IDX Lite Pro">IDX<b>LITE</b> PRO</a>
+  <div class="pstat" id="pstat" aria-live="polite"></div>
+  <div class="playout" role="group" aria-label="Tata letak panel">
+    <button data-layout="1" title="1 panel">▣</button>
+    <button data-layout="2" title="2 panel">◫</button>
+    <button data-layout="4" title="4 panel">⊞</button>
+    <button data-layout="6" title="6 panel">⊟</button>
+    <button data-reset title="Kembalikan layar kerja bawaan">BAWAAN</button>
+    <a href="./" title="Tampilan biasa">BIASA</a>
+  </div>
+</header>
+<div class="ptape" aria-label="Pita harga"><div class="ptape-in" id="tape"></div></div>
+
+<main class="pgrid" id="grid" data-layout="6"></main>
+
+<footer class="pkeys" id="keys" aria-label="Fungsi cepat"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="core.js"></script>
+<script src="pro.js"></script>
+</body>
+</html>

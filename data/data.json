@@ -1,0 +1,74 @@
+{
+  "usdidr": {
+    "value": 18447,
+    "unit": "IDR",
+    "date": "2026-12-17",
+    "source": "frankfurter.dev",
+    "previous_close": 18412,
+    "change_pct": 0.19
+  },
+  "ihsg": {
+    "value": 5191.5,
+    "previous_close": 5061.2808,
+    "change_pct": 2.57,
+    "date": "2026-12-18",
+    "currency": "IDR",
+    "source": "yahoo_finance"
+  },
+  "crude_oil": {
+    "value": 80.39,
+    "previous_close": 81.51,
+    "change_pct": -1.37,
+    "date": "2026-12-18",
+    "currency": "USD",
+    "source": "yahoo_finance",
+    "type": "WTI Crude Oil Futures",
+    "unit": "USD/barrel"
+  },
+  "last_updated": "2026-12-18T20:30:10.563976+07:00",
+  "last_run_status": {
+    "usdidr": "ok",
+    "ihsg": "ok",
+    "crude_oil": "ok",
+    "bond_2y": "ok",
+    "bond_5y": "ok",
+    "bond_10y": "ok",
+    "cds_5y": "manual: belum diisi",
+    "bond_1y": "ok (TradingView)"
+  },
+  "bond_2y": {
+    "value": 7.725,
+    "unit": "%",
+    "source": "asianbondsonline.adb.org",
+    "chg_1d_bp": 1.5,
+    "chg_1w_bp": 34.4,
+    "chg_ytd_bp": 262.3,
+    "date": "2026-12-17"
+  },
+  "bond_5y": {
+    "value": 8.065,
+    "unit": "%",
+    "source": "asianbondsonline.adb.org",
+    "chg_1d_bp": -0.3,
+    "chg_1w_bp": 20.0,
+    "chg_ytd_bp": 239.6,
+    "date": "2026-12-17"
+  },
+  "bond_10y": {
+    "value": 8.157,
+    "unit": "%",
+    "source": "asianbondsonline.adb.org",
+    "chg_1d_bp": -1.3,
+    "chg_1w_bp": 14.9,
+    "chg_ytd_bp": 196.3,
+    "date": "2026-12-17"
+  },
+  "cds_5y": null,
+  "bond_1y": {
+    "value": 7.668,
+    "date": "2026-12-18",
+    "unit": "%",
+    "chg_1d_bp": 17.6,
+    "source": "TradingView"
+  }
+}
