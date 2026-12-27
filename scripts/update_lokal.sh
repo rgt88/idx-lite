@@ -81,6 +81,7 @@ step() {  # step <nama> <perintah...>
 if [ "$want_macro" = 1 ]; then step makro sh -c "python scripts/macro_update.py >/dev/null" || true; fi
 if [ "$want_harga" = 1 ]; then
   step harga python scripts/fetch_prices.py && step fundamental python scripts/fetch_fundamentals.py --max 100 && mark harga || true
+  step olah-fundamental python scripts/olah_fundamental.py || true
   step sinyal python scripts/build_signals.py || true
   if command -v idx >/dev/null; then
     step kepemilikan python scripts/fetch_ownership.py || true

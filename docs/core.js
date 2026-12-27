@@ -331,6 +331,11 @@ def("technical", "technical BBCA", "RSI, MACD, SMA/EMA, Bollinger, ATR, support/
   }
 }, ["ta", "tech"]);
 
+/* tahun berjalan (olah_fundamental.py): ditaruh sebagai baris teratas tabel tahunan */
+const ytdLabel = (y) => `${y.year} (${y.months} bln)`;
+const withYtd = (annual, y) => [...(annual || []), ...(y ? [{ date: y.to, label: ytdLabel(y), revenue: y.rev, rev_yoy: y.rev_yoy, net_income: y.ni, ni_yoy: y.ni_yoy, eps: y.eps }] : [])];
+const ytdNote = (y) => (y ? `<p class="note">${ytdLabel(y)} = tahun berjalan, jumlah kuartal sampai ${tgl(y.to)}. YoY-nya dibandingkan dengan ${y.months} bulan yang sama tahun ${y.year - 1}, bukan setahun penuh. EPS adalah jumlah EPS kuartalan.</p>` : "");
+
 def("fundamental", "fundamental BBCA", "Valuasi dan kinerja kuartalan/tahunan (pendapatan, laba, QoQ, YoY).", async (a, body) => {
   const sym = symArg(a);
   const f = (await fundIndex())[sym] || {};
@@ -338,7 +343,7 @@ def("fundamental", "fundamental BBCA", "Valuasi dan kinerja kuartalan/tahunan (p
   need(d || Object.keys(f).length, `Fundamental ${sym} belum diambil. Data ini diperbarui bertahap, 100 saham per hari.`);
   const qLabel = (s) => `${s.slice(0, 4)} Q${Math.ceil(Number(s.slice(5, 7)) / 3)}`;
   const tbl = (rows, annual) => table([
-    { h: annual ? "Tahun" : "Kuartal", f: (r) => (annual ? r.date.slice(0, 4) : qLabel(r.date)) },
+    { h: annual ? "Tahun" : "Kuartal", f: (r) => (annual ? r.label || r.date.slice(0, 4) : qLabel(r.date)) },
     { h: "Pendapatan", n: 1, f: (r) => big(r.revenue) },
     ...(annual ? [] : [{ h: "QoQ", n: 1, f: (r) => pct(r.rev_qoq, 1) }]),
     { h: "YoY", n: 1, f: (r) => pct(r.rev_yoy, 1) },
@@ -351,7 +356,7 @@ def("fundamental", "fundamental BBCA", "Valuasi dan kinerja kuartalan/tahunan (p
     ${kv([["P/E", nf(f.pe, 1)], ["P/B", nf(f.pb, 2)], ["Dividen", isNum(f.div_yield) ? nf(f.div_yield, 2) + "%" : "–"], ["ROE", isNum(f.roe) ? nf(f.roe, 1) + "%" : "–"], ["Mkt cap", big(f.mcap)], ["Diambil", esc(f.fetched || "–")]])}
     ${d?.analyst ? `<h3>Target analis</h3>${kv([["Rekomendasi", recWord(d.analyst.recommendation)], ["Analis", nf(d.analyst.analysts)], ["Target rata-rata", nf(d.analyst.target_mean)], ["Rentang", isNum(d.analyst.target_low) ? `${nf(d.analyst.target_low)} – ${nf(d.analyst.target_high)}` : "–"]])}<div class="btns">${cmdBtn(`analyst ${sym}`, "detail analis & riwayat per sekuritas")}</div>` : ""}
     <h3>Kuartalan</h3>${tbl(d?.quarters, false)}
-    <h3>Tahunan</h3>${tbl(d?.annual, true)}
+    <h3>Tahunan</h3>${tbl(withYtd(d?.annual, f.ytd), true)}${ytdNote(f.ytd)}
     <p class="note">Sumber Yahoo Finance, mata uang laporan ${esc(d?.currency || "?")}. Kuartal yang tidak tersedia tampil kosong. Cocokkan dengan laporan resmi.</p>`;
 }, ["fund", "f"]);
 
@@ -716,18 +721,30 @@ async function bandarBroker(a) {
 }
 
 /* screener harga + fundamental */
+/* "Fundamental bagus": semua syarat harus terpenuhi; data yang kosong dianggap tidak lolos */
+const BAGUS = { roe: 15, tahun: 3, der: 1 };
+const BAGUS_TXT = `ROE ≥ ${BAGUS.roe}%; laba di semua tahun buku yang tercatat (minimal ${BAGUS.tahun} tahun); laba dan pendapatan tahun berjalan naik dibanding periode yang sama tahun lalu; utang/modal ≤ ${BAGUS.der}× (tidak berlaku untuk bank dan perusahaan keuangan)`;
+function bagus(f) {
+  const y = f?.ytd;
+  return y && f.roe >= BAGUS.roe && f.n_annual >= BAGUS.tahun && f.untung === f.n_annual && y.ni > 0 && y.ni_yoy > 0 && y.rev_yoy > 0 &&
+    (f.sector === "Financial Services" || (isNum(f.der) && f.der >= 0 && f.der <= BAGUS.der)) ? 1 : 0;
+}
+const OLAHAN = /\b(bagus|revytd|niytd|npm|der|untung)\b/i;   // kunci yang butuh olah_fundamental.py
 const SKEYS = {
+  bagus: (r) => bagus(r.f), revytd: (r) => r.f?.ytd?.rev_yoy, niytd: (r) => r.f?.ytd?.ni_yoy, npm: (r) => r.f?.ytd?.npm,
+  der: (r) => r.f?.der, untung: (r) => r.f?.untung,
   price: (r) => r.price, chg: (r) => r.change_pct, volume: (r) => r.volume, value: (r) => r.value, rsi: (r) => r.rsi14,
   sma20: (r) => r.sma20, sma50: (r) => r.sma50, pe: (r) => r.f?.pe, pb: (r) => r.f?.pb, div: (r) => r.f?.div_yield,
   roe: (r) => r.f?.roe, mcap: (r) => r.f?.mcap, revyoy: (r) => r.f?.rev_yoy, niyoy: (r) => r.f?.ni_yoy,
   hsc: (r) => (HSC_SET.has(r.symbol) ? 1 : 0),
   target: (r) => r.f?.target, upside: (r) => upside(r.f?.target, r.price), analysts: (r) => r.f?.analysts,
 };
-def("screen", "screen rsi<30,value>1B", "Saring semua saham. Kunci: price, chg, volume, value, rsi, sma20, sma50, pe, pb, div, roe, mcap, revyoy, niyoy, target, upside (% ke target analis), analysts, hsc (1/0).", async (a) => {
+def("screen", "screen rsi<30,value>1B", "Saring semua saham. Kunci: price, chg, volume, value, rsi, sma20, sma50, pe, pb, div, roe, mcap, revyoy, niyoy, target, upside (% ke target analis), analysts, hsc (1/0), revytd dan niytd (pertumbuhan tahun berjalan, %), npm (margin bersih, %), der (utang/modal, kali), untung (tahun laba berturut-turut), bagus (1 = lolos semua syarat fundamental).", async (a) => {
   const text = [a.pos.join(","), a.flags.filter].filter((x) => x && x !== true).join(",");
   need(text, "Contoh: screen rsi<30,value>1B atau screen price>sma20,sma20>sma50 --sort value");
   const [s, f] = await Promise.all([summary(), fundIndex()]);
   const sortKey = a.flags.sort || "value";
+  need(!OLAHAN.test(`${text} ${sortKey}`) || Object.values(f).some((x) => x.ytd), "Data tahun berjalan belum diolah. Jalankan workflow fundamental sekali, lalu muat ulang halaman ini.");
   need(SKEYS[sortKey], `Kunci urut "${sortKey}" tidak dikenal.`);
   const all = s.stocks.map((x) => ({ ...x, f: f[x.symbol] })).filter(compileFilter(text, SKEYS));
   const rows = sortRows(all, SKEYS[sortKey], !!a.flags.asc).slice(0, Number(a.flags.limit) || 50);
@@ -736,8 +753,13 @@ def("screen", "screen rsi<30,value>1B", "Saring semua saham. Kunci: price, chg, 
     ${table([{ h: "Kode", f: (r) => symLink(r.symbol) }, { h: "Harga", n: 1, f: (r) => nf(r.price) }, { h: "Chg", n: 1, f: (r) => pct(r.change_pct) },
              { h: "Nilai", n: 1, f: (r) => big(r.value) }, { h: "RSI", n: 1, f: (r) => nf(r.rsi14, 1) }, { h: "SMA20", n: 1, f: (r) => nf(r.sma20) }, { h: "SMA50", n: 1, f: (r) => nf(r.sma50) },
              { h: "P/E", n: 1, f: (r) => nf(r.f?.pe, 1) }, { h: "P/B", n: 1, f: (r) => nf(r.f?.pb, 2) }, { h: "Div", n: 1, f: (r) => (isNum(r.f?.div_yield) ? nf(r.f.div_yield, 2) + "%" : "–") },
-             { h: "Mkt cap", n: 1, f: (r) => big(r.f?.mcap) }], rows)}
-    <div class="btns rel">${cmdBtn("screen rsi<30,value>1B", "oversold likuid")}${cmdBtn("screen price>sma20,sma20>sma50,value>5B", "uptrend")}${cmdBtn("screen chg>5,value>1B --sort chg", "naik kuat")}${cmdBtn("screen pe<10,pe>0,roe>15 --sort roe", "murah & ROE tinggi")}${cmdBtn("screen div>5,mcap>10T --sort div", "dividen tinggi")}</div>
+             { h: "ROE", n: 1, f: (r) => (isNum(r.f?.roe) ? nf(r.f.roe, 1) + "%" : "–") },
+             { h: "Pendapatan YTD", n: 1, t: "Pendapatan tahun berjalan dibanding periode yang sama tahun lalu", f: (r) => pct(r.f?.ytd?.rev_yoy, 1) },
+             { h: "Laba YTD", n: 1, t: "Laba bersih tahun berjalan dibanding periode yang sama tahun lalu", f: (r) => pct(r.f?.ytd?.ni_yoy, 1) },
+             { h: "Utang/modal", n: 1, t: "Dalam kali; kurang relevan untuk bank", f: (r) => (isNum(r.f?.der) ? nf(r.f.der, 2) + "×" : "–") },
+             { h: "Mkt cap", n: 1, f: (r) => big(r.f?.mcap) }].filter((c) => !OLAHAN.test(text) || !/^(RSI|SMA)/.test(c.h)), rows)}
+    ${/\bbagus\b/i.test(text) ? `<p class="note"><b>Syarat fundamental bagus:</b> ${BAGUS_TXT}. Saham yang datanya belum lengkap di Yahoo tidak ikut tampil. Ini penyaring, bukan saran investasi.</p>` : ""}
+    <div class="btns rel">${cmdBtn("screen bagus=1,value>=1B,hsc=0 --sort niytd", "fundamental bagus")}${cmdBtn("screen bagus=1,pe>0,pe<=10,value>=1B,hsc=0 --sort roe", "bagus & murah")}${cmdBtn("screen rsi<30,value>1B", "oversold likuid")}${cmdBtn("screen price>sma20,sma20>sma50,value>5B", "uptrend")}${cmdBtn("screen chg>5,value>1B --sort chg", "naik kuat")}${cmdBtn("screen pe<10,pe>0,roe>15 --sort roe", "murah & ROE tinggi")}${cmdBtn("screen div>5,mcap>10T --sort div", "dividen tinggi")}</div>
     <p class="note">Kunci di sisi kanan boleh nama kunci lain (price&gt;sma20). P/E, P/B, dividen, ROE dan mcap hanya ada untuk saham yang fundamentalnya sudah diambil.</p>`;
 });
 

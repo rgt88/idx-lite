@@ -31,12 +31,15 @@ jobs:
             data/summary.json
             data/fundamentals.json
             data/fundamentals
+            data/brief
       - id: ambil
         run: |
           MAX="${{ inputs.max || '100' }}"
           EXTRA=""
           [ "${{ inputs.isi_semua }}" = "true" ] && { MAX=5000; EXTRA=--only-missing; }
           timeout 42m python scripts/fetch_fundamentals.py --max "$MAX" --budget 36 $EXTRA || echo "berhenti lebih awal; yang sudah jadi tetap diterbitkan"
+      - name: Olah tahun berjalan dan ukuran mutu
+        run: python scripts/olah_fundamental.py || echo "olahan gagal; data mentah tetap diterbitkan"
       - uses: ./.github/actions/publish
         with:
           paths: |

@@ -158,10 +158,13 @@ const SF = [
   ["pmin", "price>=", "Harga min (Rp)"], ["pmax", "price<=", "Harga maks (Rp)"], ["vmin", "value>=", "Nilai transaksi min (miliar Rp)", "B"],
   ["rmin", "rsi>=", "RSI min"], ["rmax", "rsi<=", "RSI maks"], ["cmin", "chg>=", "Naik hari ini min (%)"],
   ["pe", "pe<=", "P/E maks"], ["roe", "roe>=", "ROE min (%)"], ["div", "div>=", "Dividen min (%)"],
+  ["ry", "revytd>=", "Pendapatan tahun berjalan naik min (%)"], ["ny", "niytd>=", "Laba tahun berjalan naik min (%)"],
+  ["npm", "npm>=", "Margin bersih min (%)"], ["der", "der<=", "Utang/modal maks (kali)"],
 ];
-const SC = [["a20", "price>sma20", "Harga di atas SMA20"], ["a50", "price>sma50", "Harga di atas SMA50"], ["up", "sma20>sma50", "SMA20 di atas SMA50 (tren naik)"], ["nohsc", "hsc=0", "Kecualikan saham HSC"]];
-const SORTS = [["value", "Nilai transaksi"], ["chg", "Kenaikan hari ini"], ["rsi", "RSI"], ["pe", "P/E"], ["roe", "ROE"], ["div", "Dividen"], ["mcap", "Kapitalisasi"], ["upside", "Potensi ke target analis"]];
+const SC = [["bagus", "bagus=1", "Fundamental bagus"], ["a20", "price>sma20", "Harga di atas SMA20"], ["a50", "price>sma50", "Harga di atas SMA50"], ["up", "sma20>sma50", "SMA20 di atas SMA50 (tren naik)"], ["nohsc", "hsc=0", "Kecualikan saham HSC"]];
+const SORTS = [["value", "Nilai transaksi"], ["niytd", "Pertumbuhan laba tahun berjalan"], ["revytd", "Pertumbuhan pendapatan tahun berjalan"], ["chg", "Kenaikan hari ini"], ["rsi", "RSI"], ["pe", "P/E"], ["roe", "ROE"], ["div", "Dividen"], ["mcap", "Kapitalisasi"], ["upside", "Potensi ke target analis"]];
 const SPRESETS = [
+  ["Fundamental bagus", "screen bagus=1,value>=1B,hsc=0 --sort niytd"], ["Fundamental bagus & murah", "screen bagus=1,pe>0,pe<=10,value>=1B,hsc=0 --sort roe"],
   ["Oversold & likuid", "screen rsi<=30,value>=1B,hsc=0"], ["Tren naik", "screen price>sma20,price>sma50,sma20>sma50,value>=5B,hsc=0"],
   ["Naik kuat hari ini", "screen chg>=5,value>=1B,hsc=0 --sort chg"], ["Murah & ROE tinggi", "screen pe<=10,pe>0,roe>=15,hsc=0 --sort roe"],
   ["Dividen tinggi", "screen div>=5,mcap>=10T,hsc=0 --sort div"], ["Jauh di bawah target analis", "screen upside>=30,analysts>=3,value>=1B,hsc=0 --sort upside"],

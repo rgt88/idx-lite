@@ -64,6 +64,7 @@ flowchart LR
 | Makro | `scripts/macro_update.py` | USD/IDR, IHSG, WTI, yield SBN 2Y/5Y/10Y (AsianBondsOnline), CDS manual → `data.json`, `macro_series.json`, `macro_hist.json` |
 | Harga | `scripts/fetch_prices.py` | Candle harian 1 tahun semua saham di `symbols.txt` → `prices/`, `summary.json` |
 | Fundamental | `scripts/fetch_fundamentals.py` | Valuasi, laporan kuartalan dan tahunan, 100 saham per run (bergilir) → `fundamentals/`, `fundamentals.json` |
+| Olahan fundamental | `scripts/olah_fundamental.py` | Tahun berjalan (kuartal sesudah tahun buku terakhir vs periode sama tahun lalu), tahun laba berturut-turut, utang/modal dari brief → kolom tambahan di `fundamentals.json` |
 | Foreign & broker | `scripts/fetch_flow.py` | Memanggil CLI [`idx`](https://github.com/fzn0x/idx) → `flow/` |
 | Kepemilikan | `scripts/fetch_ownership.py` | Register KSEI pemegang > 1% lewat `idx ownership sync` (mirror GitHub) → `ownership/` |
 | Brief | `scripts/fetch_brief.py` | `idx stocks brief` per saham, 100 saham per run bergilir → `brief/`, `brief_index.json` |

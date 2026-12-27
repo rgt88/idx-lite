@@ -91,7 +91,7 @@ const qLabel = d => { const [y, m] = d.split("-"); return `${y} Q${Math.ceil(Num
 function fundTable(rows, annual) {
   if (!rows || !rows.length) return "";
   const body = rows.slice().reverse().map(r => `<tr>
-    <td>${annual ? r.date.slice(0, 4) : qLabel(r.date)}</td>
+    <td>${annual ? r.label || r.date.slice(0, 4) : qLabel(r.date)}</td>
     <td>${bigFmt(r.revenue)}</td>${annual ? "" : `<td>${pctCell(r.rev_qoq)}</td>`}<td>${pctCell(r.rev_yoy)}</td>
     <td>${bigFmt(r.net_income)}</td>${annual ? "" : `<td>${pctCell(r.ni_qoq)}</td>`}<td>${pctCell(r.ni_yoy)}</td>
     <td>${r.eps == null ? "-" : fmt(r.eps, 2)}</td></tr>`).join("");
@@ -118,7 +118,7 @@ async function loadFund(sym) {
     ].map(([k, v]) => `<b>${k}</b> ${v}`).join(" &nbsp;·&nbsp; ");
     box.innerHTML = `<h3>Fundamental ${esc(sym)}</h3><div>${snap}</div>
       <h3>Kinerja kuartalan</h3>${fundTable(d.quarters, false) || "<small>Tidak ada data kuartalan.</small>"}
-      <h3>Kinerja tahunan</h3>${fundTable(d.annual, true) || "<small>Tidak ada data tahunan.</small>"}
+      <h3>Kinerja tahunan</h3>${fundTable([...(d.annual || []), ...(s.ytd ? [{ date: s.ytd.to, label: `${s.ytd.year} (${s.ytd.months} bln)`, revenue: s.ytd.rev, rev_yoy: s.ytd.rev_yoy, net_income: s.ytd.ni, ni_yoy: s.ytd.ni_yoy, eps: s.ytd.eps }] : [])], true) || "<small>Tidak ada data tahunan.</small>"}
       <p><small>Sumber: Yahoo Finance. Mata uang laporan: ${esc(d.currency || "?")}.
       Angka kuartalan perusahaan IDX bisa bersifat kumulatif (YTD); cocokkan dengan laporan resmi.</small></p>`;
   } catch (e) {
