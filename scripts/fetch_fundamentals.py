@@ -14,7 +14,7 @@ OUT = ROOT / "docs" / "data"
 FD = OUT / "fundamentals"
 FD.mkdir(parents=True, exist_ok=True)
 SUMMARY = OUT / "fundamentals.json"
-VERSION = 3
+VERSION = 4        # 4: riwayat EV/EBITDA
 
 REV = ["totalrevenue", "operatingrevenue"]
 NI = ["netincome", "netincomecommonstockholders"]
@@ -163,6 +163,26 @@ def snapshot(info):
     }
 
 
+def ev_ebitda(t, sym):
+    """Riwayat EV/EBITDA per akhir tahun buku dan akhir kuartal (EBITDA 12 bulan), dihitung Yahoo.
+    Yahoo hanya memberi 4 tahun dan 5 kuartal, jadi periode lama yang sudah tersimpan dipertahankan."""
+    try:
+        old = json.loads((FD / f"{sym}.json").read_text()).get("ev_ebitda") or {}
+    except Exception:
+        old = {}
+    out = {}
+    for freq, key in (("yearly", "annual"), ("quarterly", "quarters")):
+        try:
+            row = t.get_valuation_measures(freq=freq, periods=None).loc["Enterprise Value/EBITDA"].drop("Current")
+            new = {pd.to_datetime(c, format="%m/%d/%Y").strftime("%Y-%m-%d"): num(v) for c, v in row.items()}
+        except Exception:            # tidak ada datanya (mis. bank) atau Yahoo sedang gagal
+            new = {}
+        # di atas 1000x berarti rupiah tercampur dolar, bukan valuasi
+        new = {d: v for d, v in new.items() if v is not None and abs(v) <= 1000}
+        out[key] = dict(sorted({**(old.get(key) or {}), **new}.items()))
+    return out if out["annual"] or out["quarters"] else None
+
+
 def epoch_date(x):
     try:
         return datetime.fromtimestamp(int(x), timezone.utc).date().isoformat() if x else None
@@ -239,7 +259,8 @@ for n, sym in enumerate(todo):
             stocks[sym] = {"fetched": now, "n_quarters": 0, "v": VERSION, "sector": None, "industry": None}
             continue
         (FD / f"{sym}.json").write_text(json.dumps(
-            {"symbol": sym, "fetched": now, "currency": snap["currency"], "quarters": q, "annual": a, "analyst": an},
+            {"symbol": sym, "fetched": now, "currency": snap["currency"], "quarters": q, "annual": a, "analyst": an,
+             "ev_ebitda": ev_ebitda(t, sym)},
             separators=(",", ":")))
         last = q[-1] if q else {}
         stocks[sym] = {**snap, "rev_yoy": last.get("rev_yoy"), "ni_yoy": last.get("ni_yoy"),

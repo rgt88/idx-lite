@@ -331,6 +331,13 @@ def("technical", "technical BBCA", "RSI, MACD, SMA/EMA, Bollinger, ATR, support/
   }
 }, ["ta", "tech"]);
 
+/* EV/EBITDA pada akhir periode baris itu; baris tahun berjalan memakai kuartal terakhirnya */
+function evAt(d, r, annual) {
+  const src = d?.ev_ebitda?.[annual && !r.label ? "annual" : "quarters"] || {};
+  const k = Object.keys(src).find((x) => x.slice(0, 7) === r.date.slice(0, 7));
+  return k ? nf(src[k], 1) + "×" : "–";
+}
+const evNote = (d) => (d?.ev_ebitda ? `<p class="note">EV/EBITDA dihitung Yahoo dengan harga di akhir periode dan EBITDA 12 bulan ke belakang. Laba atau rugi sekali jadi bisa ikut masuk EBITDA, jadi angka yang tiba-tiba sangat rendah atau tinggi perlu dicek ke laporan resmi.</p>` : "");
 /* tahun berjalan (olah_fundamental.py): ditaruh sebagai baris teratas tabel tahunan */
 const ytdLabel = (y) => `${y.year} (${y.months} bln)`;
 const withYtd = (annual, y) => [...(annual || []), ...(y ? [{ date: y.to, label: ytdLabel(y), revenue: y.rev, rev_yoy: y.rev_yoy, net_income: y.ni, ni_yoy: y.ni_yoy, eps: y.eps }] : [])];
@@ -351,12 +358,14 @@ def("fundamental", "fundamental BBCA", "Valuasi dan kinerja kuartalan/tahunan (p
     ...(annual ? [] : [{ h: "QoQ", n: 1, f: (r) => pct(r.ni_qoq, 1) }]),
     { h: "YoY", n: 1, f: (r) => pct(r.ni_yoy, 1) },
     { h: "EPS", n: 1, f: (r) => nf(r.eps, 2) },
+    { h: "EV/EBITDA", n: 1, t: "Pada akhir periode, EBITDA 12 bulan ke belakang", f: (r) => evAt(d, r, annual) },
   ], (rows || []).slice().reverse(), "Tidak ada data.");
   body.innerHTML = `
     ${kv([["P/E", nf(f.pe, 1)], ["P/B", nf(f.pb, 2)], ["Dividen", isNum(f.div_yield) ? nf(f.div_yield, 2) + "%" : "–"], ["ROE", isNum(f.roe) ? nf(f.roe, 1) + "%" : "–"], ["Mkt cap", big(f.mcap)], ["Diambil", esc(f.fetched || "–")]])}
     ${d?.analyst ? `<h3>Target analis</h3>${kv([["Rekomendasi", recWord(d.analyst.recommendation)], ["Analis", nf(d.analyst.analysts)], ["Target rata-rata", nf(d.analyst.target_mean)], ["Rentang", isNum(d.analyst.target_low) ? `${nf(d.analyst.target_low)} – ${nf(d.analyst.target_high)}` : "–"]])}<div class="btns">${cmdBtn(`analyst ${sym}`, "detail analis & riwayat per sekuritas")}</div>` : ""}
     <h3>Kuartalan</h3>${tbl(d?.quarters, false)}
     <h3>Tahunan</h3>${tbl(withYtd(d?.annual, f.ytd), true)}${ytdNote(f.ytd)}
+    ${evNote(d)}
     <p class="note">Sumber Yahoo Finance, mata uang laporan ${esc(d?.currency || "?")}. Kuartal yang tidak tersedia tampil kosong. Cocokkan dengan laporan resmi.</p>`;
 }, ["fund", "f"]);
 

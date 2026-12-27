@@ -116,7 +116,7 @@ Kalau skrip gagal total, publish tidak dijalankan dan situs tetap menampilkan da
 | `summary.json` | Satu baris per saham: harga, perubahan, volume, nilai, SMA20/50, RSI14 | fetch_prices |
 | `prices/KODE.json` | `[tanggal, open, high, low, close, volume]` per hari, 1 tahun | fetch_prices |
 | `fundamentals.json` | Ringkasan valuasi per saham + kapan diambil | fetch_fundamentals |
-| `fundamentals/KODE.json` | Laporan kuartalan (≤ 8) dan tahunan (≤ 4) dengan QoQ/YoY | fetch_fundamentals |
+| `fundamentals/KODE.json` | Laporan kuartalan (≤ 8) dan tahunan (≤ 4) dengan QoQ/YoY; `ev_ebitda` per akhir tahun dan kuartal (periode lama dipertahankan) | fetch_fundamentals |
 | `data.json` | Indikator makro + perubahan (yield dalam bp: 1 hari, 1 minggu, YTD) + status tiap sumber | macro_update |
 | `macro_series.json` | Riwayat harian 1 tahun IHSG, USD/IDR, WTI (Yahoo) | macro_update |
 | `macro_hist.json` | Arsip harian sendiri semua indikator makro (untuk tren yield & CDS), maks 3 tahun | macro_update |
