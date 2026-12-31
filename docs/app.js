@@ -22,10 +22,11 @@ const PAGES = {
   screener: { title: "Screener", desc: "Cari saham dengan kriteria harga, teknikal dan fundamental.", cmd: null },
   kepemilikan: { title: "Kepemilikan", desc: "Pemegang saham di atas 1% dari register KSEI bulanan: siapa yang masuk, keluar, menambah dan mengurangi.", cmd: "ownership" },
   hsc: { title: "Saham HSC", desc: "Saham dengan kepemilikan sangat terkonsentrasi menurut BEI. Free float-nya kecil, jadi harganya mudah bergerak tajam.", cmd: "hsc" },
+  kalkulator: { title: "Kalkulator saham", desc: "Trading limit dan maksimal beli margin, untung/rugi setelah fee, average, dan jumlah lot dari modal.", cmd: "calc" },
   x: { title: "Hasil", desc: "", cmd: null },
 };
 const TAB_OF = { quote: "ringkasan", brief: "ringkasan", technical: "teknikal", fundamental: "fundamental", analyst: "analis", ownership: "kepemilikan", broker: "broker", foreign: "foreign", bandar: "bandar", stocknews: "berita" };
-const PAGE_OF = { dashboard: "pasar", map: "peta", indices: "indeks", dividends: "dividen", news: "berita", buy: "beli", ai: "ai", market: "pasar", macro: "makro", foreign: "foreign", brokers: "broker", "bandar screen": "bandar", "bandar broker": "broker", screen: "screener", hsc: "hsc", ownership: "kepemilikan" };
+const PAGE_OF = { dashboard: "pasar", map: "peta", indices: "indeks", dividends: "dividen", news: "berita", buy: "beli", ai: "ai", market: "pasar", macro: "makro", foreign: "foreign", brokers: "broker", "bandar screen": "bandar", "bandar broker": "broker", screen: "screener", calc: "kalkulator", hsc: "hsc", ownership: "kepemilikan" };
 
 const view = $("#view");
 
@@ -94,6 +95,7 @@ const MENU = [
   ["Pasar", [["pasar", "Beranda"], ["peta", "Peta pasar"], ["indeks", "Indeks & sektor"], ["makro", "Makro & komoditas"], ["berita", "Berita & tema"], ["ai", "Laporan AI"]]],
   ["Uang besar", [["foreign", "Foreign flow"], ["broker", "Broker"], ["bandar", "Bandarmology"], ["kepemilikan", "Kepemilikan KSEI"]]],
   ["Cari saham", [["beli", "Time to buy"], ["screener", "Screener"], ["dividen", "Dividen"], ["hsc", "Saham HSC"]]],
+  ["Alat", [["kalkulator", "Kalkulator saham & margin"]]],
 ];
 async function renderPage(r) {
   const p = PAGES[r.page];

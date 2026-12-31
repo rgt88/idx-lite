@@ -19,7 +19,7 @@ const MKT_FN = {   // fungsi pasar
   "FFL20": ["foreign --hari 20", "Foreign 20 hari"], BRKR: ["brokers", "Ranking broker"], BAND: ["bandar screen", "Layar bandar"],
   TOP: ["news tema", "Tema berita & dampak sektor"], N: ["news terbaru", "Berita terbaru"], TTB: ["buy", "Time to buy"],
   ECO: ["macro", "Makro, yield, CDS, komoditas"], DVD: ["dividends", "Kalender dividen"], EQS: ["screen", "Screener"],
-  HSC: ["hsc", "Saham HSC"], AI: ["ai", "Laporan AI"],
+  HSC: ["hsc", "Saham HSC"], CALC: ["calc", "Kalkulator saham & margin"], AI: ["ai", "Laporan AI"],
 };
 const ALIAS = { MAP: "IMAP", HEAT: "IMAP", IDX: "WEI", SECT: "WEI", MOST: "MOV", NEWS: "N", BUY: "TTB", MAC: "ECO", WB: "ECO", SCR: "EQS", DIV: "DVD", BRIEF: "HOME" };
 const CMD2FN = Object.fromEntries(Object.entries(SEC_FN).map(([k, [c]]) => [c, k]));
@@ -218,7 +218,7 @@ grid.addEventListener("click", (e) => {
     const m = go.dataset.go.match(/^#\/s\/([A-Z0-9]+)(?:\/(\w+))?/);
     if (m) return openSymbol(m[1], i, TAB_FN[m[2]] || null);
     const pg = go.dataset.go.replace(/^#\//, "");
-    const back = { "": "HOME", foreign: "FFL", broker: "BRKR", bandar: "BAND", berita: "TOP", beli: "TTB", makro: "ECO", indeks: "WEI", peta: "IMAP", dividen: "DVD", hsc: "HSC", ai: "AI", screener: "EQS" }[pg];
+    const back = { "": "HOME", foreign: "FFL", broker: "BRKR", bandar: "BAND", berita: "TOP", beli: "TTB", makro: "ECO", indeks: "WEI", peta: "IMAP", dividen: "DVD", hsc: "HSC", ai: "AI", screener: "EQS", kalkulator: "CALC" }[pg];
     if (back) return runIn(i, back);
   }
   const s = e.target.closest("a.sym");

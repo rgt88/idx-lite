@@ -153,6 +153,7 @@ Kalau skrip gagal total, publish tidak dijalankan dan situs tetap menampilkan da
 | `ai/stocks.json` | Catatan AI untuk sekitar 10 saham teraktif/penggerak (laporan penutupan) | ai_report |
 | `manual.json` | Isian manual CDS/yield | manusia |
 | `hsc.json` | Daftar HSC + tanggal publikasi + sumber | hsc_update / manusia |
+| `haircut.json` | Haircut margin acuan per saham + perubahan daftar efek margin BEI (dilacak di main; ganti dengan data KPEI bila situsnya buka lagi) | manusia |
 
 File `flow/` adalah amplop JSON `idx` apa adanya (`schema`, `provider`, `fetched_at`, `warnings`, `data`). Arti tiap field ada di [docs/json-output.md](https://github.com/fzn0x/idx/blob/main/docs/json-output.md) milik `idx`.
 
@@ -164,6 +165,7 @@ Ada dua wajah di atas satu inti. `core.js` berisi semua perintah (`quote`, `brok
 - **Perintah** didaftarkan dengan `def(nama, contoh, deskripsi, fungsi, alias)`. Fungsi menerima argumen hasil `parseArgs()` dan mengembalikan HTML, atau mengisi panel sendiri bila perlu grafik.
 - **Filter** (`screen`, `bandar screen`) memakai satu mesin, `compileFilter()`, dengan peta kunci masing-masing (`SKEYS`, `BKEYS`).
 - **Indikator teknikal** (SMA, EMA, RSI Wilder, MACD, Bollinger, ATR) dihitung di browser dari `prices/KODE.json`.
+- **Kalkulator**: `kalkulator.js` (perintah `calc`) menghitung trading limit margin, maksimal beli, untung/rugi, average dan lot. Isian pengguna hanya di localStorage, tidak pernah dikirim. Urutan haircut: isian sendiri, HSC 100%, keluar dari daftar margin 100%, acuan `haircut.json`, selain itu 100%.
 - **HSC**: `hsc.json` dimuat saat halaman dibuka. Kode HSC diberi lencana merah di semua tabel, dan perintah satu saham (`quote`, `technical`, `fundamental`, `broker`, `foreign`, `bandar`) menampilkan catatan merah di atas panel.
 - **URL** `?cmd=...` menjalankan perintah saat halaman dibuka, jadi hasil bisa dibagikan sebagai tautan.
 
