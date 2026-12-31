@@ -75,6 +75,16 @@ def merge(old, new):
     return [by[d] for d in sorted(by)][-260:]
 
 
+def keep_newer(sym, rows):
+    """Lewat tengah malam WIB Yahoo sering menghilangkan sementara candle sesi terakhir. Candle tersimpan yang lebih baru
+    daripada hasil unduhan (selisih maks 10 hari) dipertahankan, supaya data yang tayang tidak mundur sehari."""
+    old = load(PRICES / f"{sym}.json") or []
+    last = rows[-1][0]
+    limit = (datetime.fromisoformat(last) + timedelta(days=10)).strftime("%Y-%m-%d")
+    tail = [r for r in old if last < r[0] <= limit]
+    return (rows + tail)[-260:], bool(tail)
+
+
 def entry(sym, rows):
     close = pd.Series([r[4] for r in rows], dtype=float)
     last, prev = close.iloc[-1], close.iloc[-2]
@@ -129,7 +139,8 @@ if args.check:
     sys.exit(0)
 
 # 1. unduhan utama
-got, failed = {}, []
+before = load(OUT / "summary.json") or {}
+got, failed, fresh, kept = {}, [], "", 0      # fresh = sesi terbaru yang benar-benar diberikan Yahoo sekarang
 for i in range(0, len(symbols), CHUNK):
     chunk = symbols[i:i + CHUNK]
     print(f"kelompok {i // CHUNK + 1}/{(len(symbols) - 1) // CHUNK + 1}")
@@ -147,7 +158,9 @@ for i in range(0, len(symbols), CHUNK):
             if len(rows) < 2:
                 failed.append(sym)
                 continue
-            got[sym] = rows
+            fresh = max(fresh, rows[-1][0])
+            got[sym], old_tail = keep_newer(sym, rows)
+            kept += old_tail
         except Exception:
             failed.append(sym)
     time.sleep(3)
@@ -157,6 +170,8 @@ if not got:
 
 session = max(r[-1][0] for r in got.values())
 behind = [s for s, r in got.items() if r[-1][0] < session]
+if kept:
+    print(f"\n{kept} saham: candle tersimpan lebih baru daripada Yahoo (terakhir {fresh}), dipertahankan")
 print(f"\nsesi terbaru {session}; candle tertinggal {len(behind)}, gagal {len(failed)} -> putaran perbaikan")
 
 # 2. putaran perbaikan
@@ -216,6 +231,8 @@ for sym in symbols:
 # Pengambilan siang hari menghasilkan candle berjalan; pengatur akan mengulang harga sampai final.
 now_wib = datetime.now(WIB)
 final = session < now_wib.date().isoformat() or (now_wib.hour, now_wib.minute) >= (16, 20)
+if fresh < session and before.get("session") == session:
+    final = bool(before.get("final"))          # sesi ini tidak diunduh ulang: status penutupannya tetap seperti semula
 dump(OUT / "summary.json", {"updated": datetime.now(timezone.utc).isoformat(), "session": session, "final": final, "stocks": stocks})
 print("harga penutupan final" if final else "PERHATIAN: diambil saat bursa belum tutup; akan diulang setelah 16:20 WIB")
 print(f"selesai: {len(stocks)} saham ditulis, {len(still_failed)} tanpa data sama sekali")

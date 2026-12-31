@@ -19,7 +19,9 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/restore
         with:
-          paths: data/prices
+          paths: |
+            data/prices
+            data/summary.json
       - run: python scripts/fetch_prices.py
       - uses: ./.github/actions/publish
         with:

@@ -1508,14 +1508,15 @@ function expectedSession() {
 }
 /* status kesegaran tiap sumber: [label, tanggal data, segar?] */
 async function freshParts() {
-  const [s, bei, fl, f, nm] = await Promise.all([getJSON("summary.json", true), getJSON("idx/meta.json", true), getJSON("flow/meta.json", true),
-    getJSON("fundamentals.json", true), getJSON("news/meta.json", true)]);
+  const [s, bei, fl, f, nm, mb] = await Promise.all([getJSON("summary.json", true), getJSON("idx/meta.json", true), getJSON("flow/meta.json", true),
+    getJSON("fundamentals.json", true), getJSON("news/meta.json", true), getJSON("flow/market_brokers.json", true)]);
   const exp = expectedSession(), out = [];
   if (s) out.push(["harga", s.session || "", (s.session || "") >= exp && s.final !== false, s.final === false ? "belum harga penutupan" : ""]);
   if (bei) out.push(["BEI/asing", bei.last_date || "", (bei.last_date || "") >= exp, ""]);
   if (fl) {
     const ok = Object.values(fl.status || {}).some((v) => String(v).startsWith("ok") || /^[1-9]\d*\//.test(String(v)));
-    out.push(["broker", (fl.updated || "").slice(0, 10), ok && (fl.updated || "").slice(0, 10) >= exp, ok ? "" : "sumber gagal"]);
+    // kalau sumbernya gagal, tampilkan tanggal data yang benar-benar ada, bukan tanggal percobaan terakhir
+    out.push(["broker", ok ? (fl.updated || "").slice(0, 10) : mb?.data?.date || "", ok && (fl.updated || "").slice(0, 10) >= exp, ok ? "" : "sumber gagal"]);
   }
   if (f) out.push(["fundamental", (f.updated || "").slice(0, 10), true, ""]);
   if (HSC) out.push(["HSC", HSC.as_of || "", !nm?.hsc_alert, nm?.hsc_alert ? "ada pengumuman baru" : ""]);
